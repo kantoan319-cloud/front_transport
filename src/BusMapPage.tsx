@@ -4,7 +4,7 @@ import { izApi } from './iz/api'
 import MapCanvas, { type MapLine, type MapPoint, type MapVehiclePosition } from './MapCanvas'
 import './BusMapPage.css'
 
-type Mode = 'lecture' | 'arret' | 'trace'
+type Mode = 'lecture' | 'arret' | 'trace' | 'ajuster'
 type Basemap = 'plan' | 'satellite'
 
 interface Coordonnee {
@@ -116,6 +116,7 @@ export default function BusMapPage({ canEdit }: Props) {
   const [draft, setDraft] = useState<Coordonnee[]>([])
   const [stopDraft, setStopDraft] = useState<(Coordonnee & { nom: string }) | null>(null)
   const [selected, setSelected] = useState('')
+  const [nomArret, setNomArret] = useState('')
   const [center, setCenter] = useState<Coordonnee>({ latitude: -19.865, longitude: 47.033 })
   const [zoom, setZoom] = useState(13)
   const [basemap, setBasemap] = useState<Basemap>('plan')
@@ -297,13 +298,89 @@ export default function BusMapPage({ canEdit }: Props) {
   }
 
   function handleMapClick(coordonnee: Coordonnee) {
-    if (!canEdit) return
+    if (!canEdit || mode === 'ajuster') return
     if (mode === 'arret') {
       setStopDraft({ ...coordonnee, nom: '' })
       setMode('lecture')
       setMessage('')
     } else if (mode === 'trace') {
       setDraft((current) => [...current, coordonnee])
+    }
+  }
+
+  /** Apercu pendant le glisser d'un point numerote ou d'un arret. */
+  function handlePointDrag(key: string, coordonnee: Coordonnee) {
+    if (!canEdit) return
+    if (key.startsWith('draft:')) {
+      const index = Number(key.slice('draft:'.length))
+      setDraft((current) => current.map((point, rang) => (rang === index ? coordonnee : point)))
+      return
+    }
+    if (mode === 'ajuster' && key.startsWith('arret:')) {
+      const id = Number(key.slice('arret:'.length))
+      setDetail((current) => (current
+        ? { ...current, arrets: current.arrets.map((arret) => (arret.id === id ? { ...arret, ...coordonnee } : arret)) }
+        : current))
+    }
+  }
+
+  /** Fin du glisser d'un arret : la position est enregistree aussitot. */
+  async function handlePointDragEnd(key: string, coordonnee: Coordonnee) {
+    if (!canEdit || mode !== 'ajuster' || !key.startsWith('arret:')) return
+    const id = Number(key.slice('arret:'.length))
+    setBusy(true)
+    setError('')
+    try {
+      await api.busUpdateArret(id, coordonnee)
+      setMessage('Position de l’arrêt mise à jour.')
+    } catch (cause) {
+      setError(messageErreur(cause, 'Déplacement de l’arrêt impossible.'))
+    } finally {
+      setBusy(false)
+      await chargeDetail(ligne)
+    }
+  }
+
+  /** Ouvre le trace existant comme brouillon modifiable (points deplaces). */
+  function modifierTrace() {
+    if (trace.length < 2) {
+      setError('Aucun tracé à modifier : dessinez-le d’abord.')
+      return
+    }
+    setDraft(trace.map((point) => ({ ...point })))
+    setStopDraft(null)
+    setSelected('')
+    setMode('trace')
+    setError('')
+    setMessage('Déplacez les points numérotés, retirez-en ou ajoutez-en, puis enregistrez le tracé.')
+  }
+
+  const indexPointSelectionne = selected.startsWith('draft:') ? Number(selected.slice('draft:'.length)) : -1
+
+  function retirerPointSelectionne() {
+    if (indexPointSelectionne < 0) return
+    setDraft((current) => current.filter((_, index) => index !== indexPointSelectionne))
+    setSelected('')
+  }
+
+  const arretSelectionne = detail?.arrets.find((arret) => `arret:${arret.id}` === selected) ?? null
+
+  useEffect(() => {
+    setNomArret(arretSelectionne?.nom ?? '')
+  }, [arretSelectionne?.id, arretSelectionne?.nom])
+
+  async function renommerArret() {
+    if (!arretSelectionne || !nomArret.trim() || nomArret.trim() === arretSelectionne.nom) return
+    setBusy(true)
+    setError('')
+    try {
+      await api.busUpdateArret(arretSelectionne.id, { nom: nomArret.trim() })
+      setMessage('Nom de l’arrêt mis à jour.')
+      await recharger()
+    } catch (cause) {
+      setError(messageErreur(cause, 'Renommage de l’arrêt impossible.'))
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -452,7 +529,6 @@ export default function BusMapPage({ canEdit }: Props) {
     return liste
   }, [trace, draft, simulation, parcouru])
 
-  const arretSelectionne = detail?.arrets.find((arret) => `arret:${arret.id}` === selected) ?? null
   const ligneCourante = lignes.find((item) => item.valeur === ligne) ?? null
   const couleurLigne = couleursLignes[ligne] ?? '#2563eb'
 
@@ -555,9 +631,12 @@ export default function BusMapPage({ canEdit }: Props) {
             onSelect={(key) => setSelected(key)}
             onMove={(nextCenter, nextZoom) => { setCenter(nextCenter); setZoom(nextZoom) }}
             onMapClick={canEdit ? handleMapClick : undefined}
+            onPointDrag={canEdit && (mode === 'trace' || mode === 'ajuster') ? handlePointDrag : undefined}
+            onPointDragEnd={canEdit && (mode === 'trace' || mode === 'ajuster') ? handlePointDragEnd : undefined}
           />
           {mode === 'arret' && <div className="busmap__hint">Cliquez sur la carte pour placer le nouvel arrêt.</div>}
-          {mode === 'trace' && <div className="busmap__hint">Cliquez sur la carte pour ajouter des points au tracé ({draft.length} point{draft.length === 1 ? '' : 's'}).</div>}
+          {mode === 'ajuster' && <div className="busmap__hint">Glissez un arrêt pour ajuster sa position ; elle est enregistrée dès que vous relâchez.</div>}
+          {mode === 'trace' && <div className="busmap__hint">Glissez un point numéroté pour l’ajuster, cliquez la carte pour en ajouter un ({draft.length} point{draft.length === 1 ? '' : 's'}).</div>}
           {!pleinEcran && (
             <button type="button" className="busmap__fullscreen" onClick={() => basculerPleinEcran(true)}>
               ⤢ Plein écran
@@ -626,6 +705,22 @@ export default function BusMapPage({ canEdit }: Props) {
                 <button type="button" className="button secondary" onClick={() => void tracerDepuisScans()} disabled={busy || !ligne}>
                   ⚡ Depuis les scans
                 </button>
+                <button type="button" className="button secondary" onClick={modifierTrace} disabled={busy || trace.length < 2}>
+                  ✎ Modifier le tracé
+                </button>
+                <button
+                  type="button"
+                  className={`button ${mode === 'ajuster' ? 'primary' : 'secondary'}`}
+                  onClick={() => {
+                    const suivant = mode === 'ajuster' ? 'lecture' : 'ajuster'
+                    setMode(suivant)
+                    setStopDraft(null)
+                    if (suivant === 'ajuster') { setDraft([]); setSelected('') }
+                  }}
+                  disabled={!detail?.arrets.length}
+                >
+                  ✥ Ajuster les arrêts
+                </button>
               </div>
               <label className="busmap__field small">
                 <span>Scans des</span>
@@ -675,10 +770,15 @@ export default function BusMapPage({ canEdit }: Props) {
           {mode === 'trace' && (
             <div className="busmap__form">
               <h2>Tracé manuel</h2>
-              <p className="busmap__coords">{draft.length} point{draft.length === 1 ? '' : 's'} placé{draft.length === 1 ? '' : 's'}</p>
+              <p className="busmap__coords">{draft.length} point{draft.length === 1 ? '' : 's'} placé{draft.length === 1 ? '' : 's'} · glissez un point pour le déplacer</p>
               <div className="busmap__buttons">
                 <button type="button" className="button secondary" onClick={() => setDraft((current) => current.slice(0, -1))} disabled={!draft.length}>Retirer le dernier</button>
-                <button type="button" className="button secondary" onClick={() => { setDraft([]); setMode('lecture') }}>Annuler</button>
+                {indexPointSelectionne >= 0 && indexPointSelectionne < draft.length && (
+                  <button type="button" className="button secondary danger" onClick={retirerPointSelectionne} disabled={busy}>
+                    Retirer le point {indexPointSelectionne + 1}
+                  </button>
+                )}
+                <button type="button" className="button secondary" onClick={() => { setDraft([]); setSelected(''); setMode('lecture') }}>Annuler</button>
                 <button type="button" className="button primary" onClick={() => void enregistrerTrace()} disabled={busy || draft.length < 2}>Enregistrer le tracé</button>
               </div>
             </div>
@@ -715,6 +815,29 @@ export default function BusMapPage({ canEdit }: Props) {
                 <div><dt>Position</dt><dd>{Number(arretSelectionne.latitude).toFixed(6)}, {Number(arretSelectionne.longitude).toFixed(6)}</dd></div>
                 <div><dt>Ordre</dt><dd>{arretSelectionne.ordre}</dd></div>
               </dl>
+              {canEdit && (
+                <>
+                  <label className="busmap__field">
+                    <span>Renommer l’arrêt</span>
+                    <input
+                      value={nomArret}
+                      onChange={(event) => setNomArret(event.target.value)}
+                      onKeyDown={(event) => { if (event.key === 'Enter') void renommerArret() }}
+                    />
+                  </label>
+                  <div className="busmap__buttons">
+                    <button
+                      type="button"
+                      className="button primary"
+                      onClick={() => void renommerArret()}
+                      disabled={busy || !nomArret.trim() || nomArret.trim() === arretSelectionne.nom}
+                    >
+                      Enregistrer le nom
+                    </button>
+                  </div>
+                  <p className="busmap__simulation-note">Pour déplacer cet arrêt, activez « ✥ Ajuster les arrêts » puis glissez son point sur la carte.</p>
+                </>
+              )}
             </div>
           )}
         </aside>

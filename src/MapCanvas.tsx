@@ -4,6 +4,7 @@ import type {
   FilterSpecification,
   GeoJSONSource,
   MapLayerMouseEvent,
+  MapMouseEvent,
   StyleSpecification,
 } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
@@ -54,6 +55,10 @@ interface MapCanvasProps {
   onSelect: (key: string) => void
   onMove: (center: Coordinates, zoom: number) => void
   onMapClick?: (coordinates: Coordinates) => void
+  /** Glisser d'un point (arret, point de trace) : apercu pendant le geste. */
+  onPointDrag?: (key: string, coordinates: Coordinates) => void
+  /** Fin du glisser : la page enregistre la nouvelle position. */
+  onPointDragEnd?: (key: string, coordinates: Coordinates) => void
   zoomLabels?: { group: string; zoomIn: string; zoomOut: string }
   mapLabel?: string
 }
@@ -859,6 +864,47 @@ export default function MapCanvas(props: MapCanvasProps) {
           longitude: event.lngLat.lng,
         })
       })
+      // Glisser un point : la carte ne se deplace pas pendant le geste.
+      let pointGlisse: string | null = null
+      const pendantGlisser = (event: MapMouseEvent) => {
+        if (!pointGlisse) return
+        propsRef.current.onPointDrag?.(pointGlisse, { latitude: event.lngLat.lat, longitude: event.lngLat.lng })
+      }
+      const terminerGlisser = (lat: number, lng: number) => {
+        if (!pointGlisse) return
+        const key = pointGlisse
+        pointGlisse = null
+        instance.dragPan.enable()
+        instance.getCanvas().style.cursor = ''
+        instance.off('mousemove', pendantGlisser)
+        instance.off('mouseup', finGlisser)
+        window.removeEventListener('mouseup', finGlisserEcran)
+        dernierClicPoint = Date.now()
+        propsRef.current.onPointDragEnd?.(key, { latitude: lat, longitude: lng })
+      }
+      const finGlisser = (event: MapMouseEvent) => {
+        terminerGlisser(event.lngLat.lat, event.lngLat.lng)
+      }
+      // Relachement hors de la carte : on termine quand meme le geste.
+      const finGlisserEcran = (event: MouseEvent) => {
+        if (!pointGlisse) return
+        const lngLat = instance.unproject([event.clientX, event.clientY])
+        terminerGlisser(lngLat.lat, lngLat.lng)
+      }
+      const debutGlisser = (event: MapLayerMouseEvent) => {
+        const key = event.features?.[0]?.properties?.key
+        if (typeof key !== 'string' || !propsRef.current.onPointDrag) return
+        event.preventDefault()
+        pointGlisse = key
+        dernierClicPoint = Date.now()
+        instance.dragPan.disable()
+        instance.getCanvas().style.cursor = 'grabbing'
+        instance.on('mousemove', pendantGlisser)
+        instance.on('mouseup', finGlisser)
+        window.addEventListener('mouseup', finGlisserEcran)
+      }
+      instance.on('mousedown', 'points', debutGlisser)
+      instance.on('mousedown', 'points-arrets', debutGlisser)
       instance.on('error', (event) => {
         console.error('[carte] erreur MapLibre', event.error)
       })
