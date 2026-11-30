@@ -7,6 +7,7 @@ import type {
   StyleSpecification,
 } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
+import { COMMUNE_ANTSIRABE_1 } from './iz/antsirabe-1'
 
 export interface MapPoint {
   key: string
@@ -59,6 +60,28 @@ interface MapCanvasProps {
 // Styles vectoriels libres (aucune cle d'API), avec batiments et routes.
 // Bright : fond colore (eau, parcs, routes) demande pour la vue Plan.
 const STYLE_DAY = 'https://tiles.openfreemap.org/styles/bright'
+
+// Delimitation de la commune urbaine d'Antsirabe I : contour officiel,
+// fond exterieur attenue et deplacement borne a son emprise.
+const COMMUNE_RING = COMMUNE_ANTSIRABE_1.geometry.coordinates[0]
+const COMMUNE_LONS = COMMUNE_RING.map(([longitude]) => longitude)
+const COMMUNE_LATS = COMMUNE_RING.map(([, latitude]) => latitude)
+const COMMUNE_MARGE = 0.02
+const COMMUNE_BOUNDS: [[number, number], [number, number]] = [
+  [Math.min(...COMMUNE_LONS) - COMMUNE_MARGE, Math.min(...COMMUNE_LATS) - COMMUNE_MARGE],
+  [Math.max(...COMMUNE_LONS) + COMMUNE_MARGE, Math.max(...COMMUNE_LATS) + COMMUNE_MARGE],
+]
+const MASQUE_EXTERIEUR = {
+  type: 'Feature' as const,
+  properties: {},
+  geometry: {
+    type: 'Polygon' as const,
+    coordinates: [
+      [[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]],
+      COMMUNE_RING,
+    ],
+  },
+}
 
 interface LooseLayer {
   id: string
@@ -429,6 +452,53 @@ function installLineLayers(map: MapLibreMap) {
   }
 }
 
+/** Contour de la commune d'Antsirabe I, avec extérieur atténué. */
+function installCommuneBoundary(map: MapLibreMap, night: boolean) {
+  if (!map.getSource('commune-limite')) {
+    map.addSource('commune-limite', { type: 'geojson', data: COMMUNE_ANTSIRABE_1 })
+  }
+  if (!map.getSource('commune-masque')) {
+    map.addSource('commune-masque', { type: 'geojson', data: MASQUE_EXTERIEUR })
+  }
+  if (!map.getLayer('commune-masque')) {
+    map.addLayer({
+      id: 'commune-masque',
+      type: 'fill',
+      source: 'commune-masque',
+      paint: {
+        'fill-color': night ? '#04090f' : '#ffffff',
+        'fill-opacity': night ? 0.72 : 0.5,
+      },
+    })
+  }
+  if (!map.getLayer('commune-casing')) {
+    map.addLayer({
+      id: 'commune-casing',
+      type: 'line',
+      source: 'commune-limite',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': night ? '#0b1624' : '#ffffff',
+        'line-width': 6,
+        'line-opacity': 0.85,
+      },
+    })
+  }
+  if (!map.getLayer('commune-limite')) {
+    map.addLayer({
+      id: 'commune-limite',
+      type: 'line',
+      source: 'commune-limite',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': night ? '#f5b25a' : '#e8590c',
+        'line-width': 2.5,
+        'line-dasharray': [4, 2],
+      },
+    })
+  }
+}
+
 /** Pictogramme d'arret de bus, dessine une fois par carte (aucune image externe). */
 function stopIconData(color = '#173a2e'): { data: ImageData; pixelRatio: number } {
   const size = 64
@@ -679,6 +749,7 @@ export default function MapCanvas(props: MapCanvasProps) {
         style,
         center: [props.center.longitude, props.center.latitude],
         zoom: props.zoom,
+        maxBounds: COMMUNE_BOUNDS,
         attributionControl: false,
         pitchWithRotate: false,
         dragRotate: false,
@@ -690,6 +761,7 @@ export default function MapCanvas(props: MapCanvasProps) {
 
       let dernierClicPoint = 0
       instance.on('load', () => {
+        installCommuneBoundary(instance, propsRef.current.night)
         installLineLayers(instance)
         installMapLabels(instance)
         installPointLayers(instance)
@@ -748,6 +820,7 @@ export default function MapCanvas(props: MapCanvasProps) {
       const reinstall = () => {
         if (reinstalled) return
         reinstalled = true
+        installCommuneBoundary(map, props.night)
         installLineLayers(map)
         installMapLabels(map)
         installPointLayers(map)
