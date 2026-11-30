@@ -7,7 +7,6 @@ import { izApi } from './api'
 import type { IZRecord } from './api'
 import { translateError, translateValue } from './i18n'
 import { Alert, ConfirmDialog, ExportButton, Field, Loading, Modal, PageHead, StatusBadge, geolocate, useApp, useAsync } from './components'
-import { DataTable } from './DataTable'
 import { attestationState } from './attestation-utils'
 import { photoDataUrl } from './photo'
 import { AgentIdentityButton, AgentProfileDialog } from './profiles'
@@ -566,6 +565,12 @@ export function ImpoundsPage() {
   const isSuper = user?.role === 'superadmin'
   const isAdmin = user?.role === 'admin' || user?.role === 'superadmin'
   const staff = isAdmin || user?.role === 'controleur'
+  const [filtre, setFiltre] = useState('')
+  const filtreTexte = sansAccentLocal(filtre.trim())
+  const lignes = (data ?? []).filter((row) => !filtreTexte || sansAccentLocal(
+    [row.immatriculation, row.motif, row.createdByName, row.agentNom, row.agentPrenom,
+     row.agentCin, row.agentFonction, row.agentMatricule, row.agentTelephone, row.releasedByName]
+      .filter(Boolean).join(' ')).includes(filtreTexte))
   /* Mise en fourrière directe depuis cette page : on choisit le bus dans la
      liste du personnel, puis on saisit le motif. */
   const [adding, setAdding] = useState(false)
@@ -634,44 +639,76 @@ export function ImpoundsPage() {
       </div>
     } />
     {loading ? <Loading /> : error ? <Alert type="error">{error}</Alert> : (
-      <DataTable
-        rows={data ?? []}
-        rowKey={(row) => String(row.id)}
-        rowLabel={(row) => String(row.immatriculation ?? row.id)}
-        searchText={(row) => [row.immatriculation, row.motif, row.createdByName, row.agentNom, row.agentPrenom, row.agentCin, row.agentFonction, row.agentMatricule, row.agentTelephone, row.releasedByName, row.statutPrecedent].join(' ')}
-        initialSort="createdAt"
-        empty={<p className="iz-list-empty">{t('impound.empty')}</p>}
-        columns={[
-          { key: 'immatriculation', label: t('impound.vehicle'), sortValue: (row) => String(row.immatriculation ?? ''), render: (row) => <button className="iz-btn iz-btn-outline iz-btn-sm" onClick={() => navigate(`/bus?${new URLSearchParams({ plaque: row.immatriculation })}`)}>{row.immatriculation}</button> },
-          { key: 'nbFourrieres', label: t('impound.count'), sortValue: (row) => Number(row.nbFourrieres ?? 0), render: (row) => <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{Number(row.nbFourrieres ?? 0)}</strong> },
-          { key: 'motif', label: t('impound.motif'), sortValue: (row) => String(row.motif ?? ''), render: (row) => <>{row.motif}</> },
-          {
-            key: 'createdByName', label: t('impound.agent'),
-            sortValue: (row) => String(row.agentNom ?? row.createdByName ?? ''),
-            render: (row) => (
-              <AgentIdentityButton
-                id={isAdmin ? row.agentId : null}
-                name={[row.agentPrenom, row.agentNom].filter(Boolean).join(' ') || row.createdByName}
-                onOpen={setViewingAgent}
-              />
-            ),
-          },
-          ...(isAdmin ? [
-            { key: 'agentCin', label: t('control.cin'), sortValue: (row: IZRecord) => String(row.agentCin ?? ''), render: (row: IZRecord) => <span className="iz-small iz-mono">{row.agentCin ?? '—'}</span> },
-            { key: 'agentFonction', label: t('control.fonction'), sortValue: (row: IZRecord) => String(row.agentFonction ?? ''), render: (row: IZRecord) => <span className="iz-small">{row.agentFonction ?? '—'}</span> },
-            { key: 'agentMatricule', label: t('control.matricule'), sortValue: (row: IZRecord) => String(row.agentMatricule ?? ''), render: (row: IZRecord) => <span className="iz-small iz-mono">{row.agentMatricule ?? '—'}</span> },
-            { key: 'agentTelephone', label: t('control.phone'), sortValue: (row: IZRecord) => String(row.agentTelephone ?? ''), render: (row: IZRecord) => <span className="iz-small">{row.agentTelephone ?? '—'}</span> },
-          ] : []),
-          { key: 'createdAt', label: t('impound.entry'), sortValue: (row) => String(row.createdAt ?? ''), render: (row) => <span className="iz-small iz-nowrap">{String(row.createdAt).slice(0, 16).replace('T', ' ')}</span> },
-          { key: 'releasedAt', label: t('impound.exit'), sortValue: (row) => String(row.releasedAt ?? ''), render: (row) => <span className="iz-small iz-nowrap">{row.releasedAt ? String(row.releasedAt).slice(0, 16).replace('T', ' ') : translateValue(lang, 'En fourrière')}</span> },
-        ]}
-        actions={isSuper ? (row) => (
-          <>
-            <button className="iz-btn iz-btn-outline iz-btn-sm" disabled={busyReset} onClick={() => setResetting(row)}>{t('impound.reset')}</button>{' '}
-            <button className="iz-btn iz-btn-danger iz-btn-sm" onClick={() => setDeleting(row)}>{t('common.delete')}</button>
-          </>
-        ) : undefined}
-      />
+      <div className="iz-fourriere">
+        <div className="iz-fourriere-tools">
+          <input
+            className="iz-input"
+            type="search"
+            value={filtre}
+            onChange={(event) => setFiltre(event.target.value)}
+            placeholder={t('impound.searchList')}
+          />
+          <span className="iz-fourriere-total">{t('impound.total', { n: lignes.length })}</span>
+        </div>
+        {lignes.length === 0 ? <p className="iz-list-empty">{t('impound.empty')}</p> : (
+          <div className="iz-fourriere-grid">
+            {lignes.map((row) => {
+              const sorti = !!row.releasedAt
+              const dateHeure = (valeur: unknown) => valeur ? String(valeur).slice(0, 16).replace('T', ' ') : ''
+              return (
+                <article key={String(row.id)} className="iz-fourriere-card">
+                  <div className="iz-fourriere-head">
+                    <button
+                      type="button"
+                      className="iz-fourriere-plate"
+                      title={t('impound.openSheet')}
+                      onClick={() => navigate(`/bus?${new URLSearchParams({ plaque: row.immatriculation })}`)}
+                    >
+                      {String(row.immatriculation ?? '—')}
+                    </button>
+                    <div className="iz-fourriere-tags">
+                      <span className={`iz-badge ${sorti ? 'iz-badge-green' : 'iz-badge-red'}`}>
+                        <span className="iz-dot" />
+                        {sorti ? t('impound.out') : translateValue(lang, 'En fourrière')}
+                      </span>
+                      <span className="iz-badge iz-badge-blue" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                        {t('impound.times', { n: Number(row.nbFourrieres ?? 0) })}
+                      </span>
+                    </div>
+                  </div>
+                  <p className="iz-fourriere-motif"><span>{t('impound.motif')}</span>{row.motif}</p>
+                  <dl className="iz-fourriere-meta">
+                    <div>
+                      <dt>{t('impound.agent')}</dt>
+                      <dd>
+                        <AgentIdentityButton
+                          id={isAdmin ? row.agentId : null}
+                          name={[row.agentPrenom, row.agentNom].filter(Boolean).join(' ') || row.createdByName}
+                          onOpen={setViewingAgent}
+                        />
+                      </dd>
+                    </div>
+                    <div><dt>{t('impound.entry')}</dt><dd>{dateHeure(row.createdAt) || '—'}</dd></div>
+                    <div><dt>{t('impound.exit')}</dt><dd>{sorti ? dateHeure(row.releasedAt) : translateValue(lang, 'En fourrière')}</dd></div>
+                    {isAdmin && <>
+                      <div><dt>{t('control.cin')}</dt><dd className="iz-mono">{row.agentCin ?? '—'}</dd></div>
+                      <div><dt>{t('control.fonction')}</dt><dd>{row.agentFonction ?? '—'}</dd></div>
+                      <div><dt>{t('control.matricule')}</dt><dd className="iz-mono">{row.agentMatricule ?? '—'}</dd></div>
+                      <div><dt>{t('control.phone')}</dt><dd>{row.agentTelephone ?? '—'}</dd></div>
+                    </>}
+                  </dl>
+                  {isSuper && (
+                    <div className="iz-fourriere-actions">
+                      <button className="iz-btn iz-btn-outline iz-btn-sm" disabled={busyReset} onClick={() => setResetting(row)}>{t('impound.reset')}</button>
+                      <button className="iz-btn iz-btn-danger iz-btn-sm" onClick={() => setDeleting(row)}>{t('common.delete')}</button>
+                    </div>
+                  )}
+                </article>
+              )
+            })}
+          </div>
+        )}
+      </div>
     )}
     {deleting && (
       <ConfirmDialog

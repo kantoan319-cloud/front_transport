@@ -596,6 +596,27 @@ html[data-theme='dark'] .iz-chart-bar { background: linear-gradient(180deg, #6ee
 .iz-pagination { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
 .iz-list-empty { border: 1px dashed rgb(var(--bd-gray-300, 210 210 210)); border-radius: var(--radius); padding: 26px; text-align: center; color: rgb(var(--tx-gray-500)); }
 
+/* ---------- Fourrière : cartes aérées ---------- */
+.iz-fourriere-tools { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+.iz-fourriere-tools .iz-input { flex: 1 1 260px; max-width: 420px; }
+.iz-fourriere-total { font-size: .85rem; color: rgb(var(--tx-gray-500)); }
+.iz-fourriere-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; }
+.iz-fourriere-card { border: 1px solid rgb(var(--bd-gray-200)); border-radius: var(--radius); background: rgb(var(--surface)); padding: 20px; display: flex; flex-direction: column; gap: 16px; box-shadow: var(--shadow-sm); }
+.iz-fourriere-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.iz-fourriere-plate { font-size: 1.2rem; font-weight: 700; letter-spacing: .02em; background: none; border: 0; padding: 0; color: rgb(var(--tx-black)); cursor: pointer; line-height: 1.2; }
+.iz-fourriere-plate:hover { color: rgb(var(--tx-manga)); text-decoration: underline; }
+.iz-fourriere-tags { display: flex; gap: 8px; flex-wrap: wrap; }
+.iz-fourriere-motif { margin: 0; padding: 14px 16px; border-radius: 10px; background: rgb(var(--bg-gray-50)); border-left: 3px solid rgb(var(--tx-manga)); font-size: .92rem; line-height: 1.5; overflow-wrap: anywhere; }
+.iz-fourriere-motif span { display: block; font-size: .68rem; text-transform: uppercase; letter-spacing: .05em; color: rgb(var(--tx-gray-500)); margin-bottom: 6px; }
+.iz-fourriere-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; margin: 0; }
+.iz-fourriere-meta dt { font-size: .68rem; text-transform: uppercase; letter-spacing: .05em; color: rgb(var(--tx-gray-500)); margin-bottom: 4px; }
+.iz-fourriere-meta dd { margin: 0; font-size: .92rem; overflow-wrap: anywhere; }
+.iz-fourriere-actions { border-top: 1px solid rgb(var(--bd-gray-200)); padding-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 640px) {
+  .iz-fourriere-meta { grid-template-columns: 1fr; }
+  .iz-fourriere-card { padding: 16px; }
+}
+
 /* ---------- Photos, regroupement par ligne, couleurs ---------- */
 .iz-photo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
 .iz-photo-card { margin: 0; border: 1px solid rgb(var(--bd-gray-200)); border-radius: var(--radius); overflow: hidden; background: rgb(var(--bg-gray-100, 245 245 245)); }
