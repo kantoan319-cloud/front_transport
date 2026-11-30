@@ -163,6 +163,10 @@ export function NetworkMap() {
     [stops],
   )
   const simulationLine = (lines ?? []).find((line) => String(line.id) === simulationLineId)
+  // Le vehicule simule reprend la couleur de sa ligne.
+  const simulationLineColor = /^#[0-9a-fA-F]{6}$/.test(String(simulationLine?.couleur ?? ''))
+    ? String(simulationLine?.couleur)
+    : '#2563eb'
   const recordedTrace = useMemo(() => readTrace(simulationLine?.trace)[direction], [simulationLine, direction])
   const fallbackTrace = useMemo(
     () => (simulationLine ? stopTrace(stops, String(simulationLine.id), direction) : []),
@@ -415,6 +419,7 @@ export function NetworkMap() {
             points={points}
             lines={mapLines}
             vehicle={simulatedVehicle}
+            vehicleColor={simulationLineColor}
             follow={follow && Boolean(simulatedVehicle)}
             terrain={viewMode === '3d'}
             focus={focus}

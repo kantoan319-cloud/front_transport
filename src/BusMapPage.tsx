@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, ApiError, type BusArret, type BusCarteDetail, type BusLigneCarte } from './api'
+import { izApi } from './iz/api'
 import MapCanvas, { type MapLine, type MapPoint, type MapVehiclePosition } from './MapCanvas'
 import './BusMapPage.css'
 
@@ -104,6 +105,7 @@ function decouperTrace(points: Coordonnee[], distance: number): { fait: Coordonn
 
 export default function BusMapPage({ canEdit }: Props) {
   const [lignes, setLignes] = useState<BusLigneCarte[]>([])
+  const [couleursLignes, setCouleursLignes] = useState<Record<string, string>>({})
   const [ligne, setLigne] = useState('')
   const [detail, setDetail] = useState<BusCarteDetail | null>(null)
   const [loading, setLoading] = useState(true)
@@ -143,8 +145,21 @@ export default function BusMapPage({ canEdit }: Props) {
 
   const chargeLignes = useCallback(async () => {
     try {
-      const response = await api.busMapLines()
+      // Les couleurs de lignes viennent de la carte publique (meme referentiel
+      // que l'admin) : le bus simule reprend la teinte de sa ligne.
+      const [response, publiques] = await Promise.all([
+        api.busMapLines(),
+        izApi.lines().catch(() => []),
+      ])
       setLignes(response.lignes)
+      const teintes: Record<string, string> = {}
+      for (const item of publiques) {
+        // Le selecteur de cette page utilise l'id de la ligne comme valeur.
+        const cle = item.id == null ? '' : String(item.id)
+        const couleur = typeof item.couleur === 'string' ? item.couleur : ''
+        if (cle && /^#[0-9a-fA-F]{6}$/.test(couleur)) teintes[cle] = couleur
+      }
+      setCouleursLignes(teintes)
       setLigne((actuelle) => {
         if (actuelle) return actuelle
         const garnie = response.lignes.find((item) => item.arrets > 0 || item.points > 0)
@@ -439,6 +454,7 @@ export default function BusMapPage({ canEdit }: Props) {
 
   const arretSelectionne = detail?.arrets.find((arret) => `arret:${arret.id}` === selected) ?? null
   const ligneCourante = lignes.find((item) => item.valeur === ligne) ?? null
+  const couleurLigne = couleursLignes[ligne] ?? '#2563eb'
 
   return (
     <div className={`busmap${pleinEcran ? ' is-fullscreen' : ''}`}>
@@ -526,6 +542,7 @@ export default function BusMapPage({ canEdit }: Props) {
             points={points}
             lines={lines}
             vehicle={vehicule}
+            vehicleColor={couleurLigne}
             follow={suivi}
             terrain={relief}
             focus={focus}

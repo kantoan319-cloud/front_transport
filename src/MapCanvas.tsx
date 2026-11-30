@@ -41,6 +41,7 @@ interface MapCanvasProps {
   points: MapPoint[]
   lines?: MapLine[]
   vehicle?: MapVehiclePosition | null
+  vehicleColor?: string | null
   follow?: boolean
   terrain?: boolean
   focus?: { latitude: number; longitude: number; zoom: number; pitch: number; bearing: number; key: number } | null
@@ -133,6 +134,79 @@ function nightStyle(): Promise<StyleSpecification> {
       throw error
     })
   return nightStylePromise
+}
+
+/**
+ * Marqueur du bus de simulation : minibus vu du dessus. La teinte suit la
+ * couleur de la ligne ; les nuances claires et sombres sont calculees.
+ */
+let busMarkerSeq = 0
+
+function melangeTeinte(base: string, force: number): string {
+  const hex = /^#[0-9a-fA-F]{6}$/.test(base) ? base : '#2563eb'
+  const cible = force >= 0 ? 255 : 0
+  const t = Math.abs(force)
+  const canaux = [1, 3, 5].map((index) => {
+    const valeur = parseInt(hex.slice(index, index + 2), 16)
+    return Math.round(valeur + (cible - valeur) * t)
+  })
+  return `rgb(${canaux[0]} ${canaux[1]} ${canaux[2]})`
+}
+
+function busMarkerMarkup(uid: string): string {
+  return '<div class="map-bus__beam"></div><div class="map-bus__ombre"><div class="map-bus__sprite"><div class="map-bus__body">'
+    + '<svg class="map-bus__svg" width="40" height="104" viewBox="0 0 40 104" aria-hidden="true">'
+    + '<defs>'
+    + `<linearGradient id="${uid}paint" x1="0" y1="0" x2="1" y2="0">`
+    + '<stop offset="0" style="stop-color:var(--bus-fonce)"/>'
+    + '<stop offset=".3" style="stop-color:var(--bus-clair)"/>'
+    + '<stop offset=".72" style="stop-color:var(--bus-base)"/>'
+    + '<stop offset="1" style="stop-color:var(--bus-fonce)"/>'
+    + '</linearGradient>'
+    + `<linearGradient id="${uid}glass" x1="0" y1="0" x2="0" y2="1">`
+    + '<stop offset="0" stop-color="#dbeafe"/>'
+    + '<stop offset=".45" stop-color="#3b5c9e"/>'
+    + '<stop offset="1" stop-color="#0f172a"/>'
+    + '</linearGradient>'
+    + '</defs>'
+    + '<rect x="1" y="15" width="5.5" height="15" rx="2" fill="#111827"/>'
+    + '<rect x="33.5" y="15" width="5.5" height="15" rx="2" fill="#111827"/>'
+    + '<rect x="1" y="70" width="5.5" height="15" rx="2" fill="#111827"/>'
+    + '<rect x="33.5" y="70" width="5.5" height="15" rx="2" fill="#111827"/>'
+    + '<rect x="0" y="10.5" width="2.8" height="3.2" rx="1" fill="#0f172a"/>'
+    + '<rect x="37.2" y="10.5" width="2.8" height="3.2" rx="1" fill="#0f172a"/>'
+    + `<rect x="4.5" y="1.5" width="31" height="101" rx="10" fill="url(#${uid}paint)" stroke="var(--bus-trait)" stroke-width="1.2"/>`
+    + '<rect x="6.5" y="3" width="4" height="98" rx="2" fill="#ffffff" opacity=".07"/>'
+    + '<rect x="4.8" y="2" width="30.4" height="4" rx="2" fill="var(--bus-fonce)" opacity=".85"/>'
+    + '<rect x="15" y="3" width="10" height="2.6" rx="1" fill="#0f172a" opacity=".45"/>'
+    + '<rect x="6" y="3.2" width="6.5" height="3.2" rx="1.5" fill="#fefce8" stroke="#94a3b8" stroke-width=".4"/>'
+    + '<rect x="27.5" y="3.2" width="6.5" height="3.2" rx="1.5" fill="#fefce8" stroke="#94a3b8" stroke-width=".4"/>'
+    + '<rect x="17.2" y="7.2" width="5.6" height="1.8" rx=".6" fill="#f8fafc" stroke="#64748b" stroke-width=".3"/>'
+    + `<rect x="8" y="10" width="24" height="12" rx="3" fill="url(#${uid}glass)"/>`
+    + '<rect x="9.5" y="11.5" width="21" height="2.2" rx="1" fill="#e0f2fe" opacity=".7"/>'
+    + '<path d="M11 20.5 L17 18.5" stroke="#0f172a" stroke-width=".9" stroke-linecap="round" opacity=".6"/>'
+    + '<path d="M29 20.5 L23 18.5" stroke="#0f172a" stroke-width=".9" stroke-linecap="round" opacity=".6"/>'
+    + '<line x1="11" y1="26" x2="11" y2="70" stroke="#0f172a" stroke-width=".8" opacity=".2"/>'
+    + '<line x1="29" y1="26" x2="29" y2="70" stroke="#0f172a" stroke-width=".8" opacity=".2"/>'
+    + '<line x1="9.5" y1="31" x2="30.5" y2="31" stroke="#0f172a" stroke-width=".6" opacity=".15"/>'
+    + '<line x1="9.5" y1="64" x2="30.5" y2="64" stroke="#0f172a" stroke-width=".6" opacity=".15"/>'
+    + '<rect x="14.5" y="34" width="11" height="13" rx="2.5" fill="var(--bus-clair)" stroke="rgba(15,23,42,.22)" stroke-width=".6"/>'
+    + '<line x1="16.5" y1="37.5" x2="23.5" y2="37.5" stroke="rgba(15,23,42,.2)" stroke-width=".5"/>'
+    + '<line x1="16.5" y1="40" x2="23.5" y2="40" stroke="rgba(15,23,42,.2)" stroke-width=".5"/>'
+    + '<line x1="16.5" y1="42.5" x2="23.5" y2="42.5" stroke="rgba(15,23,42,.2)" stroke-width=".5"/>'
+    + `<rect x="15" y="52" width="10" height="8" rx="2" fill="url(#${uid}glass)" opacity=".85"/>`
+    + '<line x1="30" y1="25" x2="30" y2="71" stroke="rgba(15,23,42,.3)" stroke-width=".8"/>'
+    + '<rect x="28.4" y="44" width="1.8" height="4" rx=".9" fill="rgba(15,23,42,.5)"/>'
+    + '<rect x="4.6" y="58" width="3.2" height="36" fill="#f8fafc" opacity=".95"/>'
+    + '<rect x="32.2" y="58" width="3.2" height="36" fill="#f8fafc" opacity=".95"/>'
+    + `<rect x="8" y="80" width="24" height="10" rx="3" fill="url(#${uid}glass)"/>`
+    + '<rect x="9.5" y="81.5" width="21" height="1.6" rx=".8" fill="#e0f2fe" opacity=".45"/>'
+    + '<rect x="17" y="78.2" width="6" height="1.6" rx=".8" fill="#dc2626" opacity=".9"/>'
+    + '<rect x="5.2" y="96.5" width="6.5" height="3.4" rx="1.2" fill="#dc2626"/>'
+    + '<rect x="28.3" y="96.5" width="6.5" height="3.4" rx="1.2" fill="#dc2626"/>'
+    + '<rect x="18.6" y="73.2" width="2.8" height="2.8" rx=".8" fill="#0f172a" opacity=".5"/>'
+    + '<rect x="4.8" y="99.4" width="30.4" height="2.4" rx="1.2" fill="var(--bus-fonce)"/>'
+    + '</svg></div></div></div>'
 }
 
 const ROADS_FILTER: FilterSpecification = [
@@ -900,13 +974,7 @@ export default function MapCanvas(props: MapCanvasProps) {
     if (!markerRef.current) {
       const element = document.createElement('div')
       element.className = 'map-bus'
-      element.innerHTML = '<div class="map-bus__beam"></div><div class="map-bus__body">'
-        + '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
-        + '<path d="M4 6 2 7"/><path d="M10 6h4"/><path d="m22 7-2-1"/>'
-        + '<rect width="16" height="16" x="4" y="3" rx="2"/>'
-        + '<path d="M4 11h16"/><path d="M8 15h.01"/><path d="M16 15h.01"/>'
-        + '<path d="M6 19v2"/><path d="M18 21v-2"/>'
-        + '</svg></div>'
+      element.innerHTML = busMarkerMarkup(`mapBus${++busMarkerSeq}`)
       markerRef.current = new Marker({ element, anchor: 'center' })
         .setLngLat([vehicule.longitude, vehicule.latitude])
         .addTo(map)
@@ -923,11 +991,39 @@ export default function MapCanvas(props: MapCanvasProps) {
     const element = markerElementRef.current
     if (!element) return
     element.classList.toggle('is-night', vehicule.headlights)
+    const base = props.vehicleColor && /^#[0-9a-fA-F]{6}$/.test(props.vehicleColor)
+      ? props.vehicleColor
+      : '#2563eb'
+    element.style.setProperty('--bus-base', base)
+    element.style.setProperty('--bus-clair', melangeTeinte(base, 0.5))
+    element.style.setProperty('--bus-fonce', melangeTeinte(base, -0.45))
+    element.style.setProperty('--bus-trait', melangeTeinte(base, -0.7))
+    const sprite = element.querySelector('.map-bus__sprite') as HTMLElement | null
+    const body = element.querySelector('.map-bus__body') as HTMLElement | null
     const beam = element.querySelector('.map-bus__beam') as HTMLElement | null
-    if (beam) {
-      beam.style.transform = `translate(-50%, -100%) rotate(${vehicule.bearing}deg)`
+    // Le vehicule suit l'echelle de la carte (taille de route) et s'aplatit
+    // avec l'inclinaison pour paraitre pose sur la chaussee.
+    const habiller = () => {
+      const zoom = map.getZoom()
+      const aplat = Math.max(0.4, Math.cos((map.getPitch() * Math.PI) / 180))
+      const echelle = Math.min(1.25, Math.max(0.16, 0.42 * Math.pow(2, zoom - 18)))
+      if (sprite) sprite.style.transform = `scale(${echelle.toFixed(3)})`
+      if (body) body.style.transform = `scaleY(${aplat.toFixed(3)}) rotate(${vehicule.bearing}deg)`
+      if (beam) {
+        const proportion = echelle / 0.42
+        beam.style.width = `${(130 * proportion).toFixed(1)}px`
+        beam.style.height = `${(130 * proportion).toFixed(1)}px`
+        beam.style.transform = `translate(-50%, calc(-100% - ${(46 * proportion).toFixed(1)}px)) rotate(${vehicule.bearing}deg)`
+      }
     }
-  }, [props.vehicle, props.follow])
+    habiller()
+    map.on('zoom', habiller)
+    map.on('pitch', habiller)
+    return () => {
+      map.off('zoom', habiller)
+      map.off('pitch', habiller)
+    }
+  }, [props.vehicle, props.follow, props.vehicleColor])
 
   // Libelle accessible de la carte, mis a jour avec la langue de l'interface.
   useEffect(() => {
