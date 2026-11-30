@@ -555,6 +555,8 @@ export function ImpoundsPage() {
   const { t, lang, navigate, user, notify } = useApp()
   const { data, loading, error, reload } = useAsync(() => izApi.impounds(), [])
   const [deleting, setDeleting] = useState<IZRecord | null>(null)
+  const [resetting, setResetting] = useState<IZRecord | null>(null)
+  const [busyReset, setBusyReset] = useState(false)
   const [viewingAgent, setViewingAgent] = useState<number | null>(null)
   const isSuper = user?.role === 'superadmin'
   const isAdmin = user?.role === 'admin' || user?.role === 'superadmin'
@@ -569,6 +571,20 @@ export function ImpoundsPage() {
       notify(translateError(lang, cause, 'impound.deleteFailed'), 'error')
     }
   }
+  const resetCount = async () => {
+    if (!resetting || busyReset) return
+    setBusyReset(true)
+    try {
+      await izApi.resetImpoundCount(Number(resetting.vehicleId))
+      notify(t('impound.resetDone'), 'success')
+      setResetting(null)
+      await reload()
+    } catch (cause) {
+      notify(translateError(lang, cause, 'impound.resetFailed'), 'error')
+    } finally {
+      setBusyReset(false)
+    }
+  }
   return <>
     <PageHead title={t('impound.title')} subtitle={t('impound.subtitle')} action={(user?.role === 'admin' || user?.role === 'superadmin') ? <ExportButton cible="fourriere" label="Excel" /> : undefined} />
     {loading ? <Loading /> : error ? <Alert type="error">{error}</Alert> : (
@@ -581,6 +597,7 @@ export function ImpoundsPage() {
         empty={<p className="iz-list-empty">{t('impound.empty')}</p>}
         columns={[
           { key: 'immatriculation', label: t('impound.vehicle'), sortValue: (row) => String(row.immatriculation ?? ''), render: (row) => <button className="iz-btn iz-btn-outline iz-btn-sm" onClick={() => navigate(`/bus?${new URLSearchParams({ plaque: row.immatriculation })}`)}>{row.immatriculation}</button> },
+          { key: 'nbFourrieres', label: t('impound.count'), sortValue: (row) => Number(row.nbFourrieres ?? 0), render: (row) => <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{Number(row.nbFourrieres ?? 0)}</strong> },
           { key: 'motif', label: t('impound.motif'), sortValue: (row) => String(row.motif ?? ''), render: (row) => <>{row.motif}</> },
           {
             key: 'createdByName', label: t('impound.agent'),
@@ -603,7 +620,10 @@ export function ImpoundsPage() {
           { key: 'releasedAt', label: t('impound.exit'), sortValue: (row) => String(row.releasedAt ?? ''), render: (row) => <span className="iz-small iz-nowrap">{row.releasedAt ? String(row.releasedAt).slice(0, 16).replace('T', ' ') : translateValue(lang, 'En fourrière')}</span> },
         ]}
         actions={isSuper ? (row) => (
-          <button className="iz-btn iz-btn-danger iz-btn-sm" onClick={() => setDeleting(row)}>{t('common.delete')}</button>
+          <>
+            <button className="iz-btn iz-btn-outline iz-btn-sm" disabled={busyReset} onClick={() => setResetting(row)}>{t('impound.reset')}</button>{' '}
+            <button className="iz-btn iz-btn-danger iz-btn-sm" onClick={() => setDeleting(row)}>{t('common.delete')}</button>
+          </>
         ) : undefined}
       />
     )}
@@ -613,6 +633,18 @@ export function ImpoundsPage() {
         onCancel={() => setDeleting(null)}
         onConfirm={() => void remove()}
       />
+    )}
+    {resetting && (
+      <Modal
+        title={t('impound.resetTitle')}
+        onClose={() => { if (!busyReset) setResetting(null) }}
+        footer={<>
+          <button className="iz-btn iz-btn-outline" disabled={busyReset} onClick={() => setResetting(null)}>{t('common.cancel')}</button>
+          <button className="iz-btn iz-btn-primary" disabled={busyReset} onClick={() => void resetCount()}>{busyReset ? t('common.saving') : t('impound.reset')}</button>
+        </>}
+      >
+        <p>{t('impound.resetConfirm', { plate: String(resetting.immatriculation ?? '') })}</p>
+      </Modal>
     )}
     {viewingAgent && <AgentProfileDialog id={viewingAgent} onClose={() => setViewingAgent(null)} />}
   </>

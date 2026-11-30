@@ -237,6 +237,11 @@ export const izApi = {
     send<{ photoUrl: string | null }>(`/iz/control/vehicles/${id}/photo`, 'PUT', { photo }),
   impounds: () => request<IZRecord[]>('/iz/control/impounds'),
   deleteImpound: (id: number) => request<void>(`/iz/control/impounds/${id}`, { method: 'DELETE' }),
+  resetImpoundCount: (id: number) =>
+    request<{ ok: boolean; id: number; nbFourrieres: number }>(
+      `/iz/control/vehicles/${id}/impounds/reset`,
+      { method: 'POST' },
+    ),
   impoundVehicle: (id: number, data: { motif: string }) =>
     send<IZRecord>(`/iz/control/vehicles/${id}/impound`, 'POST', data),
   releaseVehicle: (id: number) =>
