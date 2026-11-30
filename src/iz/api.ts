@@ -42,6 +42,14 @@ export interface IZCreateUser {
   photoIdentite?: string | null
 }
 
+export interface IZUserPassword {
+  id: number
+  email: string
+  role: string
+  motDePasse: string | null
+  disponible: boolean
+}
+
 export interface VehicleQuery {
   q?: string
   cooperative?: string
@@ -356,6 +364,7 @@ export const izApi = {
   updateUserDetails: (id: number, data: IZRecord) =>
     send<IZRecord>(`/users/${id}/details`, 'PATCH', data),
   agentProfile: (id: number | string) => request<IZAgentProfile>(`/users/${id}/profile`),
+  userPassword: (id: number) => request<IZUserPassword>(`/users/${id}/password`),
   passwordResetRequests: () => request<IZRecord[]>('/users/password-reset-requests'),
   resolvePasswordResetRequest: (id: number, data: IZRecord) =>
     send<IZRecord>(`/users/password-reset-requests/${id}`, 'PATCH', data),

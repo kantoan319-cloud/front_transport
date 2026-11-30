@@ -1442,6 +1442,37 @@ export function AdminRequests() {
   )
 }
 
+function UserPasswordDialog({ account, onClose }: { account: IZRecord; onClose: () => void }) {
+  const { t, lang } = useApp()
+  const { data, loading, error, reload } = useAsync(() => izApi.userPassword(Number(account.id)), [account.id])
+  return (
+    <Modal
+      title={t('admin.passwordTitle', { name: `${account.nom ?? ''} ${account.prenom ?? ''}`.trim() || String(account.email ?? '') })}
+      onClose={onClose}
+      footer={<button className="iz-btn iz-btn-outline" onClick={onClose}>{t('common.close')}</button>}
+    >
+      <div className="iz-detail-grid">
+        <div className="iz-detail-item"><span>{t('admin.email')}</span><strong>{data?.email ?? account.email}</strong></div>
+        <div className="iz-detail-item"><span>{t('admin.role')}</span><strong>{translateValue(lang, account.role)}</strong></div>
+      </div>
+      <div style={{ marginTop: 14 }}>
+        {loading ? <Loading /> : error ? (
+          <p role="alert">{error} <button className="iz-btn iz-btn-outline iz-btn-sm" onClick={() => void reload()}>{t('common.retry')}</button></p>
+        ) : data?.disponible && data.motDePasse ? (
+          <>
+            <Field label={t('admin.currentPassword')} full>
+              <PasswordInput readOnly autoComplete="off" value={data.motDePasse} onChange={() => undefined} />
+            </Field>
+            <p className="iz-small iz-muted" style={{ marginTop: 8 }}>{t('admin.passwordHelp')}</p>
+          </>
+        ) : (
+          <Alert type="error">{t('admin.passwordUnavailable')}</Alert>
+        )}
+      </div>
+    </Modal>
+  )
+}
+
 export function AdminUsers() {
   const { t, lang, notify, user: currentUser } = useApp()
   const users = useAsync(() => izApi.adminUsers(), [])
@@ -1454,6 +1485,7 @@ export function AdminUsers() {
   const [editForm, setEditForm] = useState<IZRecord>({ nom: '', prenom: '', email: '', telephone: '', motDePasse: '' })
   const [photoTouched, setPhotoTouched] = useState(false)
   const [viewingAgent, setViewingAgent] = useState<number | null>(null)
+  const [viewingPassword, setViewingPassword] = useState<IZRecord | null>(null)
   const [resetTarget, setResetTarget] = useState<IZRecord | null>(null)
   const [resetPassword, setResetPassword] = useState('')
   const [resetConfirm, setResetConfirm] = useState('')
@@ -1468,6 +1500,7 @@ export function AdminUsers() {
   const atLimit = (role: IZAccountRole) => role === 'admin' ? admins >= 5 : role === 'controleur' ? controllers >= 100 : role === 'superadmin' && superadmins >= 1
   const isOwn = (account: IZRecord) => !currentUser || String(account.id) === String(currentUser.id)
   const canDelete = (account: IZRecord) => !isOwn(account) && (isSuper ? account.role !== 'superadmin' || superadmins > 1 : account.role === 'controleur')
+  const canSeePassword = (account: IZRecord) => isSuper || account.role === 'controleur'
   const roleLabel = (role: unknown) => role === 'superadmin' ? t('admin.superadminOption') : role === 'admin' ? t('admin.adminOption') : t('admin.controllerOption')
   const disabled = busy || users.loading || Boolean(users.error) || !currentUser
   const reportError = (cause: unknown) => {
@@ -1705,6 +1738,9 @@ export function AdminUsers() {
           ]}
           actions={(account) => (
             <>
+              {canSeePassword(account) && (
+                <><button className="iz-btn iz-btn-outline iz-btn-sm" onClick={() => setViewingPassword(account)}>{t('admin.showPassword')}</button>{' '}</>
+              )}
               {account.role === 'controleur' && (
                 <><button className="iz-btn iz-btn-ghost iz-btn-sm" onClick={() => setViewingAgent(Number(account.id))}>{t('admin.profile')}</button>{' '}</>
               )}
@@ -1816,6 +1852,7 @@ export function AdminUsers() {
         </Modal>
       )}
       {viewingAgent && <AgentProfileDialog id={viewingAgent} onClose={() => setViewingAgent(null)} />}
+      {viewingPassword && <UserPasswordDialog account={viewingPassword} onClose={() => setViewingPassword(null)} />}
     </>
   )
 }
