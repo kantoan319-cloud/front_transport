@@ -1,0 +1,6 @@
+# Gestion de Bus CU/ABE — Commune Urbaine d'Antsirabe
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://front-transport-chi.vercel.app/sitemap.xml

@@ -118,6 +118,9 @@ function remember(event, key, response) {
 self.addEventListener('fetch', (event) => {
   const request = event.request
   const url = new URL(request.url)
+  // Fichiers d'indexation : toujours servis depuis le reseau, jamais obscurcis
+  // par une copie en cache.
+  if (url.pathname === '/robots.txt' || url.pathname === '/sitemap.xml') return
   if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api') || url.pathname.startsWith('/downloads/')) return
 
   if (request.mode === 'navigate') {
