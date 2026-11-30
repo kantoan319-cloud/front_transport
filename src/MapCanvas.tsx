@@ -57,7 +57,8 @@ interface MapCanvasProps {
 }
 
 // Styles vectoriels libres (aucune cle d'API), avec batiments et routes.
-const STYLE_DAY = 'https://tiles.openfreemap.org/styles/positron'
+// Bright : fond colore (eau, parcs, routes) demande pour la vue Plan.
+const STYLE_DAY = 'https://tiles.openfreemap.org/styles/bright'
 
 interface LooseLayer {
   id: string
