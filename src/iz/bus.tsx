@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
+import { Plus } from 'lucide-react'
 import VehicleQrDialog from '../VehicleQrDialog'
 import { photoUrl } from '../api'
 import { izApi } from './api'
@@ -10,6 +11,9 @@ import { DataTable } from './DataTable'
 import { attestationState } from './attestation-utils'
 import { photoDataUrl } from './photo'
 import { AgentIdentityButton, AgentProfileDialog } from './profiles'
+
+const sansAccentLocal = (valeur: string) =>
+  valeur.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
 export function plateFromQr(raw: string): string {
   let value = raw.trim()
@@ -257,6 +261,7 @@ export function BusInformation({ vehicle, staff = false, canEditPhoto = false, o
       {fields.map(([label, value]) => <div className="iz-detail-item" key={label}><span>{t(label)}</span><strong>{value == null || value === '' ? t('common.notProvided') : translateValue(lang, value)}</strong></div>)}
       <div className="iz-detail-item"><span>{t('bus.vehicleState')}</span><StatusBadge status={vehicle.statut} /></div>
       {staff && <div className="iz-detail-item"><span>{t('bus.licenceState')}</span><StatusBadge status={vehicle.statutLicence} /></div>}
+      {staff && vehicle.nbFourrieres != null && <div className="iz-detail-item"><span>{t('impound.count')}</span><strong style={{ fontVariantNumeric: 'tabular-nums' }}>{Number(vehicle.nbFourrieres)}</strong></div>}
     </div>
     {staff && <p className="iz-small iz-muted" style={{ marginTop: 12 }}>{t('bus.sixMonths')}</p>}
   </>
@@ -560,6 +565,42 @@ export function ImpoundsPage() {
   const [viewingAgent, setViewingAgent] = useState<number | null>(null)
   const isSuper = user?.role === 'superadmin'
   const isAdmin = user?.role === 'admin' || user?.role === 'superadmin'
+  const staff = isAdmin || user?.role === 'controleur'
+  /* Mise en fourrière directe depuis cette page : on choisit le bus dans la
+     liste du personnel, puis on saisit le motif. */
+  const [adding, setAdding] = useState(false)
+  const [choix, setChoix] = useState<IZRecord | null>(null)
+  const [recherche, setRecherche] = useState('')
+  const [motifAjout, setMotifAjout] = useState('')
+  const [busyAjout, setBusyAjout] = useState(false)
+  const { data: vehicules, loading: chargementVehicules } = useAsync(
+    () => (adding ? izApi.controlVehicles() : Promise.resolve([] as IZRecord[])),
+    [adding],
+  )
+  const terme = sansAccentLocal(recherche.trim())
+  const disponibles = (vehicules ?? [])
+    .filter((vehicule) => vehicule.statut !== 'En fourrière')
+    .filter((vehicule) => !terme || sansAccentLocal(`${vehicule.immatriculation ?? ''} ${vehicule.proprietaireNom ?? ''}`).includes(terme))
+  const fermerAjout = () => {
+    setAdding(false)
+    setChoix(null)
+    setRecherche('')
+    setMotifAjout('')
+  }
+  const ajouter = async () => {
+    if (!choix || busyAjout || motifAjout.trim().length < 3) return
+    setBusyAjout(true)
+    try {
+      await izApi.impoundVehicle(Number(choix.id), { motif: motifAjout.trim() })
+      notify(t('bus.impoundSaved'), 'success')
+      fermerAjout()
+      await reload()
+    } catch (reason) {
+      notify(translateError(lang, reason, 'bus.actionFailed'), 'error')
+    } finally {
+      setBusyAjout(false)
+    }
+  }
   const remove = async () => {
     if (!deleting) return
     try {
@@ -586,7 +627,12 @@ export function ImpoundsPage() {
     }
   }
   return <>
-    <PageHead title={t('impound.title')} subtitle={t('impound.subtitle')} action={(user?.role === 'admin' || user?.role === 'superadmin') ? <ExportButton cible="fourriere" label="Excel" /> : undefined} />
+    <PageHead title={t('impound.title')} subtitle={t('impound.subtitle')} action={
+      <div className="iz-flex iz-wrap">
+        {staff && <button className="iz-btn iz-btn-primary" onClick={() => setAdding(true)}><Plus size={16} /> {t('impound.new')}</button>}
+        {isAdmin && <ExportButton cible="fourriere" label="Excel" />}
+      </div>
+    } />
     {loading ? <Loading /> : error ? <Alert type="error">{error}</Alert> : (
       <DataTable
         rows={data ?? []}
@@ -644,6 +690,58 @@ export function ImpoundsPage() {
         </>}
       >
         <p>{t('impound.resetConfirm', { plate: String(resetting.immatriculation ?? '') })}</p>
+      </Modal>
+    )}
+    {adding && (
+      <Modal
+        title={t('impound.newTitle')}
+        onClose={() => { if (!busyAjout) fermerAjout() }}
+        wide
+        footer={<>
+          <button className="iz-btn iz-btn-outline" disabled={busyAjout} onClick={fermerAjout}>{t('common.cancel')}</button>
+          <button className="iz-btn iz-btn-danger" disabled={busyAjout || !choix || motifAjout.trim().length < 3} onClick={() => void ajouter()}>
+            {busyAjout ? t('common.saving') : t('impound.submit')}
+          </button>
+        </>}
+      >
+        <Field label={t('common.search')} full>
+          <input
+            className="iz-input"
+            type="search"
+            value={recherche}
+            onChange={(event) => setRecherche(event.target.value)}
+            placeholder={t('impound.search')}
+          />
+        </Field>
+        {chargementVehicules ? <Loading /> : (
+          <div style={{ maxHeight: 260, overflowY: 'auto', marginTop: 12 }}>
+            {disponibles.length === 0 ? (
+              <p className="iz-small iz-muted">{t('impound.none')}</p>
+            ) : disponibles.map((vehicule) => (
+              <button
+                key={String(vehicule.id)}
+                type="button"
+                className={String(choix?.id) === String(vehicule.id) ? 'iz-veh-option active' : 'iz-veh-option'}
+                onClick={() => setChoix(vehicule)}
+              >
+                <span className="iz-veh-plate">{String(vehicule.immatriculation ?? '')}</span>
+                <StatusBadge status={vehicule.statut} />
+                <span className="iz-veh-owner">{vehicule.proprietaireNom ?? '—'}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        <div style={{ marginTop: 14 }}>
+          <Field label={t('bus.motifRequired')} full>
+            <textarea
+              className="iz-textarea"
+              minLength={3}
+              maxLength={1000}
+              value={motifAjout}
+              onChange={(event) => setMotifAjout(event.target.value)}
+            />
+          </Field>
+        </div>
       </Modal>
     )}
     {viewingAgent && <AgentProfileDialog id={viewingAgent} onClose={() => setViewingAgent(null)} />}
