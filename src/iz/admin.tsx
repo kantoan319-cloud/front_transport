@@ -1790,7 +1790,7 @@ export function AdminUsers() {
               {visible.map((account) => (
                 <UserCard
                   key={account.id}
-                  photo={account.photoIdentite ?? null}
+                  photo={account.photoDisponible ? izApi.userPhotoUrl(account.id) : null}
                   avatarName={accountName(account)}
                   name={<>
                     {accountName(account)}

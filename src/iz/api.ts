@@ -61,6 +61,7 @@ export interface IZControllerPosition {
   longitude: number
   accuracy?: number | null
   updatedAt?: string | null
+  photoDisponible?: boolean
 }
 
 export interface VehicleQuery {
@@ -400,6 +401,10 @@ export const izApi = {
   roles: () => request<IZRecord[]>('/iz/admin/roles'),
   assignRole: (data: IZRecord) => send<IZRecord>('/iz/admin/roles/assign', 'POST', data),
   adminUsers: () => request<IZRecord[]>('/iz/admin/users'),
+  userPhotoUrl: (id: number | string) =>
+    `${BASE}/iz/admin/users/${encodeURIComponent(String(id))}/photo`,
+  agentPhotoUrl: (id: number | string) =>
+    `${BASE}/iz/control/agents/${encodeURIComponent(String(id))}/photo`,
   createUser: (data: IZCreateUser) => send<IZRecord>('/users', 'POST', data),
   updateUserRole: (id: number, role: IZAccountRole) =>
     send<IZRecord>(`/users/${id}`, 'PATCH', { role }),

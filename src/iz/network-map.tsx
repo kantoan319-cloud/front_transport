@@ -410,6 +410,7 @@ export function NetworkMap() {
         result.push({
           key: `ctrl-${agent.id}`, label: agentName(agent), kind: 'controller',
           color: '#059669', latitude, longitude,
+          photo: agent.photoDisponible ? izApi.agentPhotoUrl(agent.id) : null,
         })
       }
     }

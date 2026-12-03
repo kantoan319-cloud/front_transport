@@ -17,6 +17,8 @@ export interface MapPoint {
   color: string
   latitude: number
   longitude: number
+  /** Photo de profil (URL) des contrôleurs connectés. */
+  photo?: string | null
 }
 
 export interface MapLine {
@@ -669,6 +671,81 @@ function controllerIconData(): { data: ImageData; pixelRatio: number } {
   return { data: ctx.getImageData(0, 0, size, size), pixelRatio: 2 }
 }
 
+/** Pastille circulaire avec la photo du contrôleur (anneau vert, liseré blanc). */
+function controllerPhotoIconData(image: HTMLImageElement): { data: ImageData; pixelRatio: number } {
+  const size = 96
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const ctx = canvas.getContext('2d')!
+  const centre = size / 2
+  ctx.clearRect(0, 0, size, size)
+  ctx.beginPath()
+  ctx.arc(centre, centre, 46, 0, Math.PI * 2)
+  ctx.fillStyle = '#ffffff'
+  ctx.fill()
+  ctx.beginPath()
+  ctx.arc(centre, centre, 42, 0, Math.PI * 2)
+  ctx.fillStyle = '#059669'
+  ctx.fill()
+  const rayonPhoto = 36
+  const cote = rayonPhoto * 2
+  const largeur = image.naturalWidth || image.width || 1
+  const hauteur = image.naturalHeight || image.height || 1
+  const echelle = Math.max(cote / largeur, cote / hauteur)
+  const dessineLargeur = largeur * echelle
+  const dessineHauteur = hauteur * echelle
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(centre, centre, rayonPhoto, 0, Math.PI * 2)
+  ctx.clip()
+  ctx.drawImage(image, centre - dessineLargeur / 2, centre - dessineHauteur / 2, dessineLargeur, dessineHauteur)
+  ctx.restore()
+  return { data: ctx.getImageData(0, 0, size, size), pixelRatio: 2 }
+}
+
+const controllerPhotoIconId = (key: string) => `controller-photo-${key}`
+const photosEnCours = new WeakMap<MapLibreMap, Set<string>>()
+const photosEchouees = new WeakMap<MapLibreMap, Set<string>>()
+
+/** Charge les photos des contrôleurs en arrière-plan puis rafraîchit les pastilles. */
+function ensureControllerPhotos(map: MapLibreMap, props: MapCanvasProps) {
+  let enCours = photosEnCours.get(map)
+  if (!enCours) {
+    enCours = new Set<string>()
+    photosEnCours.set(map, enCours)
+  }
+  let echouees = photosEchouees.get(map)
+  if (!echouees) {
+    echouees = new Set<string>()
+    photosEchouees.set(map, echouees)
+  }
+  for (const point of props.points) {
+    if (point.kind !== 'controller' || !point.photo) continue
+    const iconId = controllerPhotoIconId(point.key)
+    if (map.hasImage(iconId) || enCours.has(iconId) || echouees.has(iconId)) continue
+    enCours.add(iconId)
+    const image = new Image()
+    image.decoding = 'async'
+    image.onload = () => {
+      enCours?.delete(iconId)
+      if (!map.getSource('points')) return
+      try {
+        const icon = controllerPhotoIconData(image)
+        if (!map.hasImage(iconId)) map.addImage(iconId, icon.data, { pixelRatio: icon.pixelRatio })
+        updatePoints(map, props)
+      } catch {
+        // Style en cours de rechargement : la prochaine mise a jour reessaiera.
+      }
+    }
+    image.onerror = () => {
+      enCours?.delete(iconId)
+      echouees?.add(iconId)
+    }
+    image.src = point.photo
+  }
+}
+
 function ensureStopIcons(map: MapLibreMap, props: MapCanvasProps) {
   for (const point of props.points) {
     if (point.kind !== 'arret') continue
@@ -737,7 +814,21 @@ function installPointLayers(map: MapLibreMap) {
       },
     })
   }
-  // Controleurs connectes : pastille « agent » sur la position partagee.
+  // Controleurs connectes : halo vert + pastille photo (repli icone agent).
+  if (!map.getLayer('points-controllers-halo')) {
+    map.addLayer({
+      id: 'points-controllers-halo',
+      type: 'circle',
+      source: 'points',
+      filter: ['==', ['get', 'kind'], 'controller'],
+      paint: {
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 12, 16, 26],
+        'circle-color': '#059669',
+        'circle-opacity': 0.18,
+        'circle-blur': 1,
+      },
+    })
+  }
   if (!map.getLayer('points-controllers')) {
     map.addLayer({
       id: 'points-controllers',
@@ -745,8 +836,8 @@ function installPointLayers(map: MapLibreMap) {
       source: 'points',
       filter: ['==', ['get', 'kind'], 'controller'],
       layout: {
-        'icon-image': 'controller-icon',
-        'icon-size': ['interpolate', ['linear'], ['zoom'], 10, 0.6, 16, 0.95],
+        'icon-image': ['coalesce', ['get', 'icon'], 'controller-icon'],
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 10, 0.75, 16, 1.15],
         'icon-anchor': 'center',
         'icon-allow-overlap': true,
         'icon-ignore-placement': true,
@@ -1219,6 +1310,7 @@ function updatePoints(map: MapLibreMap, props: MapCanvasProps) {
   const source = map.getSource('points') as GeoJSONSource | undefined
   if (!source) return
   ensureStopIcons(map, props)
+  ensureControllerPhotos(map, props)
   source.setData({
     type: 'FeatureCollection',
     features: props.points.map((point) => ({
@@ -1229,6 +1321,9 @@ function updatePoints(map: MapLibreMap, props: MapCanvasProps) {
         label: point.label,
         kind: point.kind,
         color: point.color,
+        ...(point.kind === 'controller' && map.hasImage(controllerPhotoIconId(point.key))
+          ? { icon: controllerPhotoIconId(point.key) }
+          : {}),
       },
     })),
   })

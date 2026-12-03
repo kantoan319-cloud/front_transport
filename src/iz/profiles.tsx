@@ -108,8 +108,18 @@ export function IdentityPhotoField({
 
 function ProfileAvatar({ photo, name, size }: { photo?: string | null; name?: string; size?: 'lg' }) {
   const { t } = useApp()
-  return photo
-    ? <img className={`iz-profile-avatar${size ? ` ${size}` : ''}`} src={mediaUrl(photo, 192)} alt={t('profile.photoOf', { name: name || t('profile.agent') })} loading="lazy" decoding="async" />
+  const [photoEchouee, setPhotoEchouee] = useState<string | null>(null)
+  return photo && photo !== photoEchouee
+    ? (
+      <img
+        className={`iz-profile-avatar${size ? ` ${size}` : ''}`}
+        src={mediaUrl(photo, 192)}
+        alt={t('profile.photoOf', { name: name || t('profile.agent') })}
+        loading="lazy"
+        decoding="async"
+        onError={() => setPhotoEchouee(photo)}
+      />
+    )
     : <span className={`iz-profile-avatar placeholder${size ? ` ${size}` : ''}`} aria-hidden="true">{(name || '?').slice(0, 1).toUpperCase()}</span>
 }
 
@@ -435,7 +445,7 @@ export function AdminControllerProfiles() {
                 {rows.map((account) => (
                   <UserCard
                     key={account.id}
-                    photo={account.photoIdentite ?? null}
+                    photo={account.photoDisponible ? izApi.userPhotoUrl(account.id) : null}
                     avatarName={accountName(account)}
                     name={accountName(account)}
                     badges={<>
