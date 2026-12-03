@@ -646,49 +646,70 @@ function stopIconData(color = '#173a2e'): { data: ImageData; pixelRatio: number 
   return { data: ctx.getImageData(0, 0, size, size), pixelRatio: 2 }
 }
 
-/** Pastille « agent » des contrôleurs connectes (silhouette blanche sur fond vert). */
-function controllerIconData(): { data: ImageData; pixelRatio: number } {
-  const size = 64
-  const canvas = document.createElement('canvas')
-  canvas.width = size
-  canvas.height = size
-  const ctx = canvas.getContext('2d')!
-  ctx.clearRect(0, 0, size, size)
+/** Pin de carte (bulle arrondie + pointe) : photo ou silhouette du contrôleur. */
+const PIN = { width: 116, height: 156, cx: 58, cy: 60, radius: 46, tipY: 146 }
+
+function tracePin(ctx: CanvasRenderingContext2D) {
+  const { cx, cy, radius, tipY } = PIN
   ctx.beginPath()
-  ctx.arc(size / 2, size / 2, 24, 0, Math.PI * 2)
+  ctx.moveTo(cx, tipY)
+  ctx.bezierCurveTo(cx - 26, cy + 42, cx - radius, cy + 26, cx - radius, cy)
+  ctx.arc(cx, cy, radius, Math.PI, 0, false)
+  ctx.bezierCurveTo(cx + radius, cy + 26, cx + 26, cy + 42, cx, tipY)
+  ctx.closePath()
+}
+
+function pinCanvas(): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } {
+  const canvas = document.createElement('canvas')
+  canvas.width = PIN.width
+  canvas.height = PIN.height
+  const ctx = canvas.getContext('2d')!
+  ctx.clearRect(0, 0, PIN.width, PIN.height)
+  ctx.save()
+  ctx.shadowColor = 'rgba(15, 23, 42, 0.28)'
+  ctx.shadowBlur = 10
+  ctx.shadowOffsetY = 3
+  tracePin(ctx)
+  ctx.fillStyle = '#ffffff'
+  ctx.fill()
+  ctx.restore()
+  tracePin(ctx)
+  ctx.lineWidth = 3
+  ctx.strokeStyle = '#cbd5e1'
+  ctx.stroke()
+  return { canvas, ctx }
+}
+
+/** Repli quand le contrôleur n'a pas de photo : pin vert, silhouette blanche. */
+function controllerIconData(): { data: ImageData; pixelRatio: number } {
+  const { ctx } = pinCanvas()
+  const { cx, cy } = PIN
+  ctx.beginPath()
+  ctx.arc(cx, cy, 35, 0, Math.PI * 2)
   ctx.fillStyle = '#059669'
   ctx.fill()
-  ctx.lineWidth = 5
+  ctx.lineWidth = 4
   ctx.strokeStyle = '#ffffff'
   ctx.stroke()
   ctx.fillStyle = '#ffffff'
   ctx.beginPath()
-  ctx.arc(size / 2, 25, 8, 0, Math.PI * 2)
+  ctx.arc(cx, cy - 6, 11, 0, Math.PI * 2)
   ctx.fill()
   ctx.beginPath()
-  ctx.arc(size / 2, 52, 15, Math.PI, Math.PI * 2)
+  ctx.arc(cx, cy + 26, 20, Math.PI, Math.PI * 2)
   ctx.fill()
-  return { data: ctx.getImageData(0, 0, size, size), pixelRatio: 2 }
+  return { data: ctx.getImageData(0, 0, PIN.width, PIN.height), pixelRatio: 2 }
 }
 
-/** Pastille circulaire avec la photo du contrôleur (anneau vert, liseré blanc). */
+/** Pin avec la photo du contrôleur dans le cercle central (anneau vert). */
 function controllerPhotoIconData(image: HTMLImageElement): { data: ImageData; pixelRatio: number } {
-  const size = 96
-  const canvas = document.createElement('canvas')
-  canvas.width = size
-  canvas.height = size
-  const ctx = canvas.getContext('2d')!
-  const centre = size / 2
-  ctx.clearRect(0, 0, size, size)
+  const { ctx } = pinCanvas()
+  const { cx, cy } = PIN
   ctx.beginPath()
-  ctx.arc(centre, centre, 46, 0, Math.PI * 2)
-  ctx.fillStyle = '#ffffff'
-  ctx.fill()
-  ctx.beginPath()
-  ctx.arc(centre, centre, 42, 0, Math.PI * 2)
+  ctx.arc(cx, cy, 37, 0, Math.PI * 2)
   ctx.fillStyle = '#059669'
   ctx.fill()
-  const rayonPhoto = 36
+  const rayonPhoto = 33
   const cote = rayonPhoto * 2
   const largeur = image.naturalWidth || image.width || 1
   const hauteur = image.naturalHeight || image.height || 1
@@ -697,11 +718,11 @@ function controllerPhotoIconData(image: HTMLImageElement): { data: ImageData; pi
   const dessineHauteur = hauteur * echelle
   ctx.save()
   ctx.beginPath()
-  ctx.arc(centre, centre, rayonPhoto, 0, Math.PI * 2)
+  ctx.arc(cx, cy, rayonPhoto, 0, Math.PI * 2)
   ctx.clip()
-  ctx.drawImage(image, centre - dessineLargeur / 2, centre - dessineHauteur / 2, dessineLargeur, dessineHauteur)
+  ctx.drawImage(image, cx - dessineLargeur / 2, cy - dessineHauteur / 2, dessineLargeur, dessineHauteur)
   ctx.restore()
-  return { data: ctx.getImageData(0, 0, size, size), pixelRatio: 2 }
+  return { data: ctx.getImageData(0, 0, PIN.width, PIN.height), pixelRatio: 2 }
 }
 
 const controllerPhotoIconId = (key: string) => `controller-photo-${key}`
@@ -837,8 +858,8 @@ function installPointLayers(map: MapLibreMap) {
       filter: ['==', ['get', 'kind'], 'controller'],
       layout: {
         'icon-image': ['coalesce', ['get', 'icon'], 'controller-icon'],
-        'icon-size': ['interpolate', ['linear'], ['zoom'], 10, 0.75, 16, 1.15],
-        'icon-anchor': 'center',
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 10, 0.8, 16, 1.05],
+        'icon-anchor': 'bottom',
         'icon-allow-overlap': true,
         'icon-ignore-placement': true,
       },
@@ -906,7 +927,7 @@ function installPointLayers(map: MapLibreMap) {
       },
     })
   }
-  // Contrôleurs : le nom reste lisible quel que soit le zoom, au-dessus de la pastille.
+  // Contrôleurs : le nom reste lisible quel que soit le zoom, au-dessus du pin.
   if (!map.getLayer('points-controllers-labels')) {
     map.addLayer({
       id: 'points-controllers-labels',
@@ -917,7 +938,7 @@ function installPointLayers(map: MapLibreMap) {
         'text-field': ['get', 'label'],
         'text-font': ['Noto Sans Regular'],
         'text-size': ['interpolate', ['linear'], ['zoom'], 10, 11, 16, 12.5],
-        'text-offset': [0, -1.7],
+        'text-offset': [0, -6.6],
         'text-anchor': 'bottom',
         'text-allow-overlap': true,
         'text-optional': false,
