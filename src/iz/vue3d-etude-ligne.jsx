@@ -3346,7 +3346,7 @@ function creerCarte3D(maplibre, {
     if (suivant >= kmHalte) {
       km = kmHalte;
       derniereHalteKm = kmHalte;
-      finHalte = maintenant + DUREE_HALTE_MS;
+      finHalte = maintenant + DUREE_HALTE_MS / vitesseCourante.current;
     } else {
       km = Math.min(suivant, parcours.longueurKm);
     }
@@ -3358,7 +3358,9 @@ function creerCarte3D(maplibre, {
   const avancer = dernier => {
     image = requestAnimationFrame(maintenant => {
       // Onglet resté en arrière-plan : on repart d'où on était, sans saut.
-      const dt = Math.min(Math.max(maintenant - dernier, 0) / 1000, 0.1);
+      const dt =
+        Math.min(Math.max(maintenant - dernier, 0) / 1000, 0.1) *
+        vitesseCourante.current;
       if (aBord()) {
         avancerABord(dt, maintenant);
       } else {
@@ -3948,6 +3950,7 @@ export const TEXTES_VUE3D = {
         desserviPar: 'Desservi par :',
         annonceLieux_one: 'Dessert {{count}} lieu : {{liste}}.',
         annonceLieux_other: 'Dessert {{count}} lieux : {{liste}}.',
+        vitesse: 'Vitesse de simulation',
       },
       carte: {
         arretSansNom: 'Arrêt sans nom',
@@ -4011,6 +4014,7 @@ export const TEXTES_VUE3D = {
         desserviPar: 'Voatatitry ny fiantsonana :',
         annonceLieux_one: 'Toerana {{count}} voatatitra : {{liste}}.',
         annonceLieux_other: 'Toerana {{count}} voatatitra : {{liste}}.',
+        vitesse: 'Hafainganan’ny fanoharana',
       },
       carte: {
         arretSansNom: 'Fiantsonana tsy misy anarana',
@@ -4194,6 +4198,10 @@ const Vue3DScenario = ({
   const curseur = useRef(null);
   const texteKm = useRef(null);
   const carte = useRef(null);
+  // Multiplicateur appliqué au pas de simulation (×0,5 à ×4).
+  const [vitesse, setVitesse] = useState(1);
+  const vitesseCourante = useRef(vitesse);
+  vitesseCourante.current = vitesse;
   // chargement | pret | erreur | nonSupporte
   const [etat, setEtat] = useState('chargement');
   // arret | vol | pause
@@ -4773,6 +4781,21 @@ const Vue3DScenario = ({
             <Maximize size={18} aria-hidden="true" />
             {t('etudesLigne.vue3d.vueEnsemble')}
           </button>
+          <label className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700">
+            <span>{t('etudesLigne.vue3d.vitesse')}</span>
+            <select
+              value={vitesse}
+              onChange={event => setVitesse(Number(event.target.value))}
+              aria-label={t('etudesLigne.vue3d.vitesse')}
+              className="bg-transparent font-semibold text-gray-900 focus:outline-none"
+            >
+              {[0.5, 1, 2, 4].map(valeur => (
+                <option key={valeur} value={valeur}>
+                  ×{valeur}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
       </footer>
     </div>,

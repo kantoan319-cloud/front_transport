@@ -9,7 +9,7 @@ import { useApp, useAsync } from './components'
 import { translateValue } from './i18n'
 import { izApi, type IZControllerPosition, type IZRecord } from './api'
 import { AgentProfileDialog } from './profiles'
-import { followRoads } from './road-route'
+import { followRoadsSafely } from './road-route'
 import { configuration3D } from './vue3d-config'
 
 const Vue3DScenario = lazy(() => import('./vue3d-etude-ligne'))
@@ -144,6 +144,7 @@ export function NetworkMap() {
   const [playing, setPlaying] = useState(false)
   const [follow, setFollow] = useState(true)
   const [simulationDistance, setSimulationDistance] = useState(0)
+  const [speedKmh, setSpeedKmh] = useState(SIMULATION_SPEED_KMH)
   const distanceRef = useRef(0)
   const [query, setQuery] = useState('')
   const [departure, setDeparture] = useState('')
@@ -237,7 +238,7 @@ export function NetworkMap() {
       if (elapsed >= 1000 / 30) {
         previous = time
         const distance = Math.min(totalDistance, distanceRef.current
-          + Math.min(elapsed, 250) / 1000 * (SIMULATION_SPEED_KMH / 3.6))
+          + Math.min(elapsed, 250) / 1000 * (speedKmh / 3.6))
         distanceRef.current = distance
         setSimulationDistance(distance)
         if (distance >= totalDistance) {
@@ -249,7 +250,7 @@ export function NetworkMap() {
     }
     frame = requestAnimationFrame(advance)
     return () => cancelAnimationFrame(frame)
-  }, [playing, segments, totalDistance])
+  }, [playing, segments, totalDistance, speedKmh])
 
   useEffect(() => () => {
     if (geoWatchRef.current !== null) navigator.geolocation.clearWatch(geoWatchRef.current)
@@ -519,8 +520,8 @@ export function NetworkMap() {
     if (!routes3D || routes3D.cle !== cle) {
       setPreparation3D(true)
       const [allerRoutier, retourRoutier] = await Promise.all([
-        followRoads(aller).catch(() => aller),
-        followRoads(retour).catch(() => retour),
+        followRoadsSafely(aller).catch(() => aller),
+        followRoadsSafely(retour).catch(() => retour),
       ])
       setRoutes3D({ cle, aller: allerRoutier, retour: retourRoutier })
       setPreparation3D(false)
@@ -613,6 +614,14 @@ export function NetworkMap() {
                 <option value="retour">{t('nmap.return')}</option>
               </select>
             </label>
+            <label className="iz-field full">
+              <span className="iz-label">{t('nmap.speedLabel')}</span>
+              <select className="iz-input" value={speedKmh} onChange={(event) => setSpeedKmh(Number(event.target.value))}>
+                {[10, 20, 30, 45, 60, 90].map((speed) => (
+                  <option key={speed} value={speed}>{speed} km/h</option>
+                ))}
+              </select>
+            </label>
           </div>
           {!simulatedVehicle && (
             <p className="iz-small iz-muted" role="status">
@@ -640,7 +649,7 @@ export function NetworkMap() {
               <progress aria-label={t('nmap.progressAria')} value={Math.min(simulationDistance, totalDistance)} max={totalDistance} style={{ width: '100%', accentColor: '#7c3aed' }} />
               <p className="iz-small iz-muted" style={{ margin: '4px 0' }}>
                 {t(simulationStatusKey)} · {Math.round(Math.min(1, simulationDistance / totalDistance) * 100)} % · {(totalDistance / 1000).toFixed(1)} km
-                <br />{t('nmap.speed', { speed: SIMULATION_SPEED_KMH })}
+                <br />{t('nmap.speed', { speed: speedKmh })}
               </p>
             </div>
           )}

@@ -1,12 +1,12 @@
 import { lazy, Suspense, useMemo, useState, type FormEvent } from 'react'
-import { Box, Check, LocateFixed, Pencil, Play, RefreshCw } from 'lucide-react'
+import { Box, Check, LocateFixed, Pencil, Play, RefreshCw, Route } from 'lucide-react'
 import LazyMap from './LazyMap'
 import type { MapLine, MapPoint } from '../MapCanvas'
 import { Alert, Field, Loading, Modal, PageHead, useApp, useAsync } from './components'
 import { izApi, type IZRecord } from './api'
 import { translateError } from './i18n'
 import { readTrace, type TraceData, type TracePoint } from './network-map'
-import { followRoads } from './road-route'
+import { followRoadsSafely, snapTraceToRoads } from './road-route'
 import { configuration3D } from './vue3d-config'
 
 type DrawMode = 'aller' | 'retour'
@@ -34,6 +34,12 @@ function asNumber(value: unknown): number | null {
   const number = Number(value)
   return Number.isFinite(number) ? number : null
 }
+
+const toTuples = (points: TracePoint[]): [number, number][] =>
+  points.map((point) => [point.latitude, point.longitude])
+
+const fromTuples = (points: [number, number][]): TracePoint[] =>
+  points.map(([latitude, longitude]) => ({ latitude, longitude }))
 
 function tracePoints(points: TracePoint[], sens: DrawMode, label: string): MapPoint[] {
   return points.map((point, index) => ({
@@ -74,6 +80,8 @@ export function AdminLines() {
   const [vue3dSim, setVue3dSim] = useState(false)
   const [routes3D, setRoutes3D] = useState<{ cle: string; aller: [number, number][]; retour: [number, number][] } | null>(null)
   const [preparation3D, setPreparation3D] = useState(false)
+  const [snappingId, setSnappingId] = useState<number | null>(null)
+  const [snapProgress, setSnapProgress] = useState<{ done: number; total: number } | null>(null)
 
   const stopsState = useAsync(
     () => (selectedId ? izApi.adminStops(selectedId) : Promise.resolve<IZRecord[]>([])),
@@ -124,8 +132,8 @@ export function AdminLines() {
     if (!routes3D || routes3D.cle !== cle) {
       setPreparation3D(true)
       const [allerRoutier, retourRoutier] = await Promise.all([
-        followRoads(aller).catch(() => aller),
-        retour.length > 1 ? followRoads(retour).catch(() => retour) : Promise.resolve(retour),
+        followRoadsSafely(aller).catch(() => aller),
+        retour.length > 1 ? followRoadsSafely(retour).catch(() => retour) : Promise.resolve(retour),
       ])
       setRoutes3D({ cle, aller: allerRoutier, retour: retourRoutier })
       setPreparation3D(false)
@@ -285,6 +293,91 @@ export function AdminLines() {
     }
   }
 
+  /** Recalage d'un tracé enregistré : les cordes entre arrêts sont remplacées
+   * par la géométrie réelle des rues fournie par OSRM. */
+  async function snapLine(line: IZRecord) {
+    const trace = readTrace(line.trace)
+    if (trace.aller.length < 2 && trace.retour.length < 2) {
+      notify(t('lines.snapNone'), 'error')
+      return
+    }
+    if (!window.confirm(t('lines.snapConfirm', { name: String(line.nom ?? '') }))) return
+    setSnappingId(Number(line.id))
+    try {
+      const routier = await snapTraceToRoads(toTuples(trace.aller), toTuples(trace.retour))
+      const cooperative = coopsList.find((coop) => coop.code === line.cooperativeCode)
+      await izApi.updateLine(Number(line.id), {
+        code: String(line.code ?? ''),
+        nom: String(line.nom ?? ''),
+        cooperativeId: cooperative ? Number(cooperative.id) : undefined,
+        couleur: String(line.couleur ?? '#2563eb'),
+        trace: { aller: fromTuples(routier.aller), retour: fromTuples(routier.retour) },
+      })
+      notify(t('lines.snapped', { count: routier.aller.length + routier.retour.length }), 'success')
+      await linesState.reload()
+    } catch (error) {
+      notify(translateError(lang, error, 'lines.snapFailed'), 'error')
+    } finally {
+      setSnappingId(null)
+    }
+  }
+
+  async function snapAllLines() {
+    const cibles = filteredLines.filter((line) => {
+      const trace = readTrace(line.trace)
+      return trace.aller.length > 1 || trace.retour.length > 1
+    })
+    if (!cibles.length) {
+      notify(t('lines.snapNone'), 'error')
+      return
+    }
+    if (!window.confirm(t('lines.snapAllConfirm', { count: cibles.length }))) return
+    setSnappingId(-1)
+    let faites = 0
+    try {
+      for (const [index, line] of cibles.entries()) {
+        setSnapProgress({ done: index, total: cibles.length })
+        try {
+          const trace = readTrace(line.trace)
+          const routier = await snapTraceToRoads(toTuples(trace.aller), toTuples(trace.retour))
+          const cooperative = coopsList.find((coop) => coop.code === line.cooperativeCode)
+          await izApi.updateLine(Number(line.id), {
+            code: String(line.code ?? ''),
+            nom: String(line.nom ?? ''),
+            cooperativeId: cooperative ? Number(cooperative.id) : undefined,
+            couleur: String(line.couleur ?? '#2563eb'),
+            trace: { aller: fromTuples(routier.aller), retour: fromTuples(routier.retour) },
+          })
+          faites += 1
+        } catch {
+          // Ligne suivante : un service d'itinéraire indisponible ne doit pas
+          // interrompre le recalage des autres lignes.
+        }
+      }
+    } finally {
+      setSnapProgress(null)
+      setSnappingId(null)
+    }
+    await linesState.reload()
+    notify(t('lines.snapDone', { count: faites }), faites ? 'success' : 'error')
+  }
+
+  /** Aperçu du recalage dans l'éditeur, avant enregistrement. */
+  async function snapDraft() {
+    if (!form) return
+    if (form.trace.aller.length < 2 && form.trace.retour.length < 2) return
+    setBusy(true)
+    try {
+      const routier = await snapTraceToRoads(toTuples(form.trace.aller), toTuples(form.trace.retour))
+      setForm({ ...form, trace: { aller: fromTuples(routier.aller), retour: fromTuples(routier.retour) } })
+      notify(t('lines.snapped', { count: routier.aller.length + routier.retour.length }), 'success')
+    } catch (error) {
+      notify(translateError(lang, error, 'lines.snapFailed'), 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   function openStop(stop?: IZRecord) {
     setEditingStopId(stop ? Number(stop.id) : null)
     setStopForm({
@@ -406,6 +499,13 @@ export function AdminLines() {
         </label>
         <button className="iz-btn iz-btn-outline" onClick={() => { setSearch(''); setCoopFilter(''); setLineFilter('') }}>{t('lines.reset')}</button>
         <button className="iz-btn iz-btn-ghost" onClick={() => linesState.reload()}><RefreshCw size={15} /> {t('lines.refresh')}</button>
+        <button
+          className="iz-btn iz-btn-outline"
+          disabled={snappingId !== null}
+          onClick={() => void snapAllLines()}
+        >
+          <Route size={15} /> {snapProgress ? t('lines.snapProgress', snapProgress) : t('lines.snapAll')}
+        </button>
       </div>
 
       {linesState.error && <Alert type="error">{linesState.error}</Alert>}
@@ -430,6 +530,13 @@ export function AdminLines() {
               <div className="iz-line-card-actions">
                 <button className="iz-btn iz-btn-primary iz-btn-sm" onClick={() => { setSelectedId(Number(line.id)); setShowAllLines(false) }}>{t('lines.viewMap')}</button>
                 <button className="iz-btn iz-btn-outline iz-btn-sm" disabled={preparation3D || readTrace(line.trace).aller.length < 2} onClick={() => void ouvrirVue3D(line, true)}><Play size={14} aria-hidden="true" /> {t('lines.simulate')}</button>
+                <button
+                  className="iz-btn iz-btn-outline iz-btn-sm"
+                  disabled={snappingId !== null || (readTrace(line.trace).aller.length < 2 && readTrace(line.trace).retour.length < 2)}
+                  onClick={() => void snapLine(line)}
+                >
+                  <Route size={14} aria-hidden="true" /> {snappingId === Number(line.id) ? t('lines.snapRunning') : t('lines.snapRoads')}
+                </button>
                 <button className="iz-btn iz-btn-outline iz-btn-sm" onClick={() => openEditor(line)}>{t('lines.edit')}</button>
                 <button className="iz-btn iz-btn-outline iz-btn-sm" onClick={() => {
                   setSelectedId(Number(line.id))
@@ -638,6 +745,14 @@ export function AdminLines() {
                     {drawMode === 'retour' ? <Check size={15} /> : <Pencil size={15} />} {drawMode === 'retour' ? t('lines.finishReturn') : t('lines.drawReturn')}
                   </button>
                   <div className="iz-route-actions">
+                    <button
+                      type="button"
+                      className="iz-btn iz-btn-outline iz-btn-sm"
+                      disabled={busy || (form.trace.aller.length < 2 && form.trace.retour.length < 2)}
+                      onClick={() => void snapDraft()}
+                    >
+                      <Route size={15} aria-hidden="true" /> {t('lines.snapRoads')}
+                    </button>
                     <button type="button" className="iz-btn iz-btn-ghost iz-btn-sm" disabled={!drawMode || !form.trace[drawMode].length} onClick={() => {
                       if (!drawMode) return
                       setForm({ ...form, trace: { ...form.trace, [drawMode]: form.trace[drawMode].slice(0, -1) } })
