@@ -904,3 +904,91 @@ export async function downloadQrSheetPdf(items: { registration: string; image: s
 
   doc.save(filename)
 }
+
+export interface CredentialBadgeData {
+  name: string
+  role: string
+  email: string
+  password: string | null
+}
+
+export interface CredentialBadgeLabels {
+  brand: string
+  identifier: string
+  password: string
+  unavailable: string
+  confidential: string
+}
+
+/** Badges de connexion : 10 par page A4 (2 × 5). */
+export async function downloadCredentialBadgesPdf(
+  entries: CredentialBadgeData[],
+  labels: CredentialBadgeLabels,
+  filename = 'badges-acces.pdf',
+): Promise<void> {
+  if (!entries.length) throw new Error('Aucun badge à exporter.')
+  const JsPdf = await loadJsPdf()
+  const doc = new JsPdf({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true })
+  const pageWidth = doc.internal.pageSize.getWidth()
+  const pageHeight = doc.internal.pageSize.getHeight()
+  const margin = 8
+  const gap = 4
+  const columns = 2
+  const rowsPerPage = 5
+  const cellWidth = (pageWidth - margin * 2 - gap * (columns - 1)) / columns
+  const cellHeight = (pageHeight - margin * 2 - gap * (rowsPerPage - 1)) / rowsPerPage
+  const perPage = columns * rowsPerPage
+
+  const fit = (value: string, maxWidth: number) => {
+    if (doc.getTextWidth(value) <= maxWidth) return value
+    let text = value
+    while (text.length > 1 && doc.getTextWidth(`${text}…`) > maxWidth) text = text.slice(0, -1)
+    return `${text}…`
+  }
+
+  entries.forEach((entry, index) => {
+    if (index > 0 && index % perPage === 0) doc.addPage()
+    const position = index % perPage
+    const column = position % columns
+    const row = Math.floor(position / columns)
+    const x = margin + column * (cellWidth + gap)
+    const y = margin + row * (cellHeight + gap)
+
+    doc.setDrawColor(...LINE)
+    doc.roundedRect(x, y, cellWidth, cellHeight, 3, 3)
+    doc.setFillColor(...GREEN)
+    doc.roundedRect(x, y, cellWidth, 10, 3, 3, 'F')
+
+    doc.setTextColor(255, 255, 255)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(7)
+    doc.text(labels.brand, x + 3.5, y + 6.4)
+    doc.text(entry.role, x + cellWidth - 3.5, y + 6.4, { align: 'right' })
+
+    doc.setTextColor(30, 41, 59)
+    doc.setFontSize(11.5)
+    doc.text(fit(entry.name, cellWidth - 8), x + 4, y + 18.5)
+
+    doc.setTextColor(...MUTED)
+    doc.setFontSize(6)
+    doc.text(labels.identifier.toUpperCase(), x + 4, y + 25.5)
+    doc.setTextColor(55, 65, 60)
+    doc.setFontSize(8.6)
+    doc.text(fit(entry.email || '—', cellWidth - 8), x + 4, y + 30)
+
+    doc.setTextColor(...MUTED)
+    doc.setFontSize(6)
+    doc.text(labels.password.toUpperCase(), x + 4, y + 37)
+    doc.setTextColor(...GREEN)
+    doc.setFont('courier', 'bold')
+    doc.setFontSize(11)
+    doc.text(fit(entry.password ?? labels.unavailable, cellWidth - 8), x + 4, y + 43.5)
+
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(6)
+    doc.setTextColor(...MUTED)
+    doc.text(labels.confidential, x + cellWidth - 3.5, y + cellHeight - 3.2, { align: 'right' })
+  })
+
+  doc.save(filename)
+}

@@ -8,11 +8,12 @@ import {
   useState,
 } from 'react'
 import type { FormEvent, InputHTMLAttributes, ReactNode } from 'react'
-import { Bell, Download, Eye, EyeOff, Inbox, Moon, Sun, X } from 'lucide-react'
+import { Bell, Download, Eye, EyeOff, House, Inbox, Map, Megaphone, Moon, QrCode, Route, Shield, Sun, X } from 'lucide-react'
 import { translate, translateError, translateValue } from './i18n'
 import type { Lang } from './i18n'
 import type { IZUser } from './api'
 import { izApi } from './api'
+import { isAppMode } from './appmode'
 
 type Toast = { message: string; type: 'success' | 'error' | 'info' } | null
 
@@ -80,6 +81,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     localStorage.setItem('izotra-theme', theme)
+    // Barre d'état du navigateur / de l'APK assortie au thème.
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0b1120' : '#173a2e')
   }, [theme])
   useEffect(() => {
     // Échelle typographique globale : toutes les tailles en rem suivent.
@@ -89,7 +92,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     localStorage.setItem('izotra-lang', lang)
     document.documentElement.lang = lang
-    document.title = translate(lang, 'app.title')
   }, [lang])
   useEffect(() => {
     const onHash = () => setRoute(currentRoute())
@@ -184,12 +186,9 @@ export function Header() {
   const [fontOpen, setFontOpen] = useState(false)
   const isDashboard = route.startsWith('/controle') || route.startsWith('/admin')
   const isAdmin = user?.role === 'admin' || user?.role === 'superadmin'
-  // Application Android : scan et signalement pour tous, suivi pour les agents connectés.
-  const appMode = typeof window !== 'undefined'
-    && new URLSearchParams(window.location.search).get('app') === '1'
-  const baseLinks = appMode
-    ? publicLinks.filter((link) => ['/', '/scan', '/signaler', '/suivi'].includes(link.path))
-    : publicLinks
+  // Application Android : la navigation passe par la barre d'onglets basse.
+  const appMode = isAppMode()
+  const baseLinks = appMode ? [] : publicLinks
   const links = isDashboard
     ? [
         publicLinks[0],
@@ -215,6 +214,7 @@ export function Header() {
               key={link.path}
               href={`#${link.path}`}
               className={route === link.path ? 'active' : ''}
+              aria-current={route === link.path ? 'page' : undefined}
               onClick={(event) => {
                 event.preventDefault()
                 navigate(link.path)
@@ -421,9 +421,9 @@ function PasswordDialog({ onClose }: { onClose: () => void }) {
 /* Shared UI                                                           */
 /* ------------------------------------------------------------------ */
 
-export function PageHead({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
+export function PageHead({ title, subtitle, action, center = false }: { title: string; subtitle?: string; action?: ReactNode; center?: boolean }) {
   return (
-    <div className="iz-page-head">
+    <div className={center ? 'iz-page-head iz-page-head--center' : 'iz-page-head'}>
       <div>
         <h1>{title}</h1>
         {subtitle && <p>{subtitle}</p>}
@@ -479,7 +479,11 @@ export function Empty({ message }: { message?: string }) {
 }
 
 export function Alert({ type = 'info', children }: { type?: 'success' | 'error' | 'info'; children: ReactNode }) {
-  return <div className={`iz-alert iz-alert-${type}`}>{children}</div>
+  return (
+    <div className={`iz-alert iz-alert-${type}`} role={type === 'error' ? 'alert' : undefined}>
+      {children}
+    </div>
+  )
 }
 
 export function StatusBadge({ status }: { status?: string | null }) {
@@ -564,16 +568,41 @@ export function Modal({
   title, onClose, children, footer, wide,
 }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
   const { t } = useApp()
+  const panelRef = useRef<HTMLDivElement>(null)
+  const closeRef = useRef(onClose)
+  useEffect(() => { closeRef.current = onClose })
   useEffect(() => {
+    const panel = panelRef.current
+    if (!panel) return
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const focusables = () => Array.from(panel.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    ))
+    ;(focusables()[0] ?? panel).focus()
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape') { closeRef.current(); return }
+      if (event.key !== 'Tab') return
+      const items = focusables()
+      if (items.length === 0) { event.preventDefault(); return }
+      const first = items[0]
+      const last = items[items.length - 1]
+      const active = document.activeElement
+      if (event.shiftKey && (active === first || !panel.contains(active))) {
+        event.preventDefault(); last.focus()
+      } else if (!event.shiftKey && (active === last || !panel.contains(active))) {
+        event.preventDefault(); first.focus()
+      }
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      previous?.focus()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   return (
     <div className="iz-overlay" onMouseDown={onClose}>
-      <div className={`iz-modal${wide ? ' iz-modal-wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} onMouseDown={(event) => event.stopPropagation()}>
+      <div ref={panelRef} tabIndex={-1} className={`iz-modal${wide ? ' iz-modal-wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} onMouseDown={(event) => event.stopPropagation()}>
         <div className="iz-modal-head">
           <h3>{title}</h3>
           <button className="iz-icon-btn" onClick={onClose} title={t('common.close')}><X size={18} /></button>
@@ -607,22 +636,88 @@ export function ConfirmDialog({
 
 export function Toast() {
   const { toast } = useApp()
-  if (!toast) return null
-  return <div className={`iz-toast ${toast.type}`}>{toast.message}</div>
+  return (
+    <div role="status" aria-live="polite">
+      {toast && <div className={`iz-toast ${toast.type}`}>{toast.message}</div>}
+    </div>
+  )
 }
 
 export function Footer() {
-  const { t } = useApp()
+  const { t, navigate } = useApp()
   return (
     <footer className="iz-footer">
       <div className="iz-container iz-flex iz-wrap">
         <img className="iz-footer-logo" src="/brand/logo-commune.png" alt={t('footer.logoAlt')} />
         <strong>{t('nav.brand')} CU/ABE</strong>
         <span className="iz-spacer" />
+        <a
+          href="#/confidentialite"
+          onClick={(event) => { event.preventDefault(); navigate('/confidentialite') }}
+        >
+          {t('footer.privacy')}
+        </a>
         <span>© {new Date().getFullYear()} — {t('footer.city')}</span>
       </div>
     </footer>
   )
+}
+
+const appTabs = [
+  { path: '/', key: 'app.tabHome', icon: House },
+  { path: '/scan', key: 'app.tabScan', icon: QrCode },
+  { path: '/signaler', key: 'app.tabSignal', icon: Megaphone },
+  { path: '/carte', key: 'app.tabMap', icon: Map },
+]
+
+export function AppTabBar() {
+  const { t, user, route, navigate } = useApp()
+  const path = route.split('?')[0]
+  const staff = user?.role === 'admin' || user?.role === 'superadmin' || user?.role === 'controleur'
+  const tabs = [...appTabs]
+  if (staff) {
+    tabs.push(user?.role === 'controleur'
+      ? { path: '/controle', key: 'app.tabControl', icon: Shield }
+      : { path: '/admin', key: 'app.tabAdmin', icon: Shield })
+  } else if (user) {
+    tabs.push({ path: '/suivi', key: 'app.tabTrack', icon: Route })
+  }
+  return (
+    <nav className="iz-tabbar" aria-label={t('app.tabsLabel')}>
+      {tabs.map(({ path: target, key, icon: Icon }) => {
+        const active = target === '/' ? path === '/' : path === target || path.startsWith(`${target}/`)
+        return (
+          <a
+            key={target}
+            href={`#${target}`}
+            className={active ? 'active' : undefined}
+            aria-current={active ? 'page' : undefined}
+            onClick={(event) => { event.preventDefault(); navigate(target) }}
+          >
+            <Icon size={20} aria-hidden="true" />
+            <span>{t(key)}</span>
+          </a>
+        )
+      })}
+    </nav>
+  )
+}
+
+export function OfflineBanner() {
+  const { t } = useApp()
+  const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine))
+  useEffect(() => {
+    const up = () => setOnline(true)
+    const down = () => setOnline(false)
+    window.addEventListener('online', up)
+    window.addEventListener('offline', down)
+    return () => {
+      window.removeEventListener('online', up)
+      window.removeEventListener('offline', down)
+    }
+  }, [])
+  if (online) return null
+  return <div className="iz-offline" role="status">{t('app.offline')}</div>
 }
 
 /* ------------------------------------------------------------------ */

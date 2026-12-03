@@ -50,6 +50,19 @@ export interface IZUserPassword {
   disponible: boolean
 }
 
+/** Position partagée par un contrôleur connecté. */
+export interface IZControllerPosition {
+  id: number | string
+  nom?: string | null
+  prenom?: string | null
+  email?: string | null
+  role?: string | null
+  latitude: number
+  longitude: number
+  accuracy?: number | null
+  updatedAt?: string | null
+}
+
 export interface VehicleQuery {
   q?: string
   cooperative?: string
@@ -105,9 +118,12 @@ function delaiSignal(ms: number): AbortSignal | undefined {
 }
 
 // Render (offre gratuite) met le service en veille : le proxy repond 502/503/504
-// le temps du reveil. Un GET rejoue une fois apres une courte pause ; les
+// le temps du reveil. Un GET est rejoue apres des pauses progressives ; les
 // ecritures ne sont jamais rejouees (risque de doublon).
 const SERVEUR_INDISPONIBLE = new Set([502, 503, 504])
+const PAUSES_REPRISE = [2000, 5000, 10000]
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 async function envoyer(url: string, init: RequestInit, essais: number): Promise<Response> {
   try {
@@ -123,7 +139,7 @@ async function envoyer(url: string, init: RequestInit, essais: number): Promise<
   } catch (error) {
     const expire = error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError')
     if (!expire && !init.signal && essais > 1) {
-      await new Promise((resolve) => setTimeout(resolve, 1200))
+      await pause(1200)
       return envoyer(url, init, essais - 1)
     }
     throw error
@@ -132,11 +148,30 @@ async function envoyer(url: string, init: RequestInit, essais: number): Promise<
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const mode = (init.method ?? 'GET').toUpperCase()
-  let response: Response
-  try {
-    response = await envoyer(`${BASE}${path}`, init, mode === 'GET' ? 2 : 1)
-  } catch (error) {
-    if (error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
+  // GET : 1 essai + les reprises, uniquement sur panne gateway ou reseau.
+  const tentatives = mode === 'GET' ? PAUSES_REPRISE.length + 1 : 1
+  let response: Response | undefined
+  let derniereErreur: unknown
+  for (let tentative = 1; tentative <= tentatives; tentative++) {
+    if (tentative > 1) {
+      if (init.signal?.aborted) break
+      await pause(PAUSES_REPRISE[tentative - 2])
+    }
+    response = undefined
+    derniereErreur = undefined
+    try {
+      const candidate = await envoyer(`${BASE}${path}`, init, 1)
+      if (SERVEUR_INDISPONIBLE.has(candidate.status) && tentative < tentatives) continue
+      response = candidate
+      break
+    } catch (error) {
+      derniereErreur = error
+      const expire = error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError')
+      if (expire || tentative === tentatives) break
+    }
+  }
+  if (!response) {
+    if (derniereErreur instanceof DOMException && (derniereErreur.name === 'TimeoutError' || derniereErreur.name === 'AbortError')) {
       throw new IZApiError('Le serveur met trop de temps à répondre. Réessayez.', 0)
     }
     throw new IZApiError('Impossible de contacter le serveur.', 0)
@@ -262,6 +297,9 @@ export const izApi = {
   deleteScan: (id: number) => request<void>(`/iz/control/scans/${id}`, { method: 'DELETE' }),
   deleteInfraction: (id: number) => request<void>(`/iz/control/infractions/${id}`, { method: 'DELETE' }),
   deleteSignal: (id: number) => request<void>(`/iz/control/signals/${id}`, { method: 'DELETE' }),
+  sharePosition: (data: { latitude: number; longitude: number; accuracy?: number | null }) =>
+    send<{ ok: boolean }>('/iz/control/positions', 'POST', data),
+  controllerPositions: () => request<IZControllerPosition[]>('/iz/control/positions'),
 
   // ---------- Administrateur ----------
   adminStats: () => request<IZRecord>('/iz/admin/stats'),

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import MapCanvas from '../MapCanvas'
+import LazyMap from './LazyMap'
 import type { MapPoint } from '../MapCanvas'
 import {
   ArrowLeft, Bell, BookOpen, Bus, Check, CircleCheck, ClipboardList, FileText, LayoutDashboard,
@@ -526,7 +526,7 @@ export function ControlSignalsPage() {
             </span>
           </div>
           <div className="iz-map-box" style={{ height: 380 }}>
-            <MapCanvas
+            <LazyMap
               points={mapPoints}
               lines={[]}
               vehicle={null}

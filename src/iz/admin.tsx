@@ -2,13 +2,14 @@ import { useMemo, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import QRCode from 'qrcode'
 import {
-  Archive, ArrowLeft, ArrowRight, Bell, BookOpen, Bus, ChartColumn, CircleCheck,
-  ClipboardList, CreditCard, Download, FileText, FolderOpen, Handshake, History,
-  Hourglass, LayoutDashboard, LockKeyhole, Printer, QrCode, ReceiptText, RefreshCw, Route, Siren,
-  TriangleAlert, UserRound, Users, Warehouse,
+  Archive, ArrowLeft, ArrowRight, Bell, BookOpen, Briefcase, Bus, ChartColumn, CircleCheck,
+  ClipboardList, CreditCard, Download, Eye, FileText, FolderOpen, Handshake, Hash, History,
+  Hourglass, IdCard, LayoutDashboard, LockKeyhole, Mail, Pencil, Phone, Printer, QrCode, ReceiptText,
+  RefreshCw, Route, Siren, Trash2, TriangleAlert, UserRound, Users, Warehouse,
 } from 'lucide-react'
 import { izApi } from './api'
 import type { IZAccountRole, IZCreateUser, IZRecord } from './api'
+import { mediaUrl } from './media'
 import {
   Alert, ConfirmDialog, Empty, ExportButton, Field, Loading, Modal, PageHead, PasswordInput,
   StatCard, StatusBadge, useApp, useAsync,
@@ -19,10 +20,19 @@ import { DashboardShell } from './dashboard'
 import { downloadQrSheetPdf, downloadReceiptA4, downloadRegisterPdf, printReceipt, printRegisterPdf } from '../documentPdf'
 import type { RegisterPayload } from '../documentPdf'
 import { photoDataUrl } from './photo'
-import { AgentProfileDialog, IdentityPhotoField } from './profiles'
+import { CredentialsBadgesDialog } from './badges'
+import {
+  AgentProfileDialog, IdentityPhotoField, UserCard, UserCardButton, UserStatTiles, UserToolbar,
+} from './profiles'
+import type { UserViewMode } from './profiles'
 import { translateError, translateValue } from './i18n'
 
 const when = (value?: string | null) => (value ? String(value).slice(0, 16).replace('T', ' ') : '—')
+const matchesUserSearch = (query: string, values: unknown[]) => {
+  const needle = query.trim().toLowerCase()
+  if (!needle) return true
+  return values.filter((value) => value !== null && value !== undefined).join(' ').toLowerCase().includes(needle)
+}
 const dateOnly = (value?: string | null) => (value ? String(value).slice(0, 10) : '')
 const localToday = () => {
   const now = new Date()
@@ -157,6 +167,7 @@ interface CrudProps {
   create: (data: IZRecord) => Promise<unknown>
   update?: (id: number, data: IZRecord) => Promise<unknown>
   remove?: (id: number) => Promise<unknown>
+  onView?: (row: IZRecord) => void
   addLabel?: string
   toForm?: (row: IZRecord) => IZRecord
   initialValues?: IZRecord
@@ -340,10 +351,11 @@ export function CrudPage(props: CrudProps) {
             </button>
           )}
           actions={(row) => (
-            <>
+            <div className="iz-flex iz-wrap" style={{ gap: 6 }}>
+              {props.onView && <button className="iz-btn iz-btn-outline iz-btn-sm" onClick={() => props.onView?.(row)}>{t('common.view')}</button>}
               {props.update && <button className="iz-btn iz-btn-outline iz-btn-sm" onClick={() => openEdit(row)}>{t('common.edit')}</button>}
-              {props.remove && <button className="iz-btn iz-btn-danger iz-btn-sm" style={{ marginLeft: 6 }} onClick={() => setDeleting(row)}>{t('common.delete')}</button>}
-            </>
+              {props.remove && <button className="iz-btn iz-btn-danger iz-btn-sm" onClick={() => setDeleting(row)}>{t('common.delete')}</button>}
+            </div>
           )}
         />
       )}
@@ -377,7 +389,7 @@ export function CrudPage(props: CrudProps) {
                 ) : field.type === 'photo' ? (
                   <div className="iz-photo-field">
                     {form[field.key]
-                      ? <img className="iz-photo-preview" src={String(form[field.key])} alt={field.label} />
+                      ? <img className="iz-photo-preview" src={mediaUrl(form[field.key], 280)} alt={field.label} loading="lazy" decoding="async" />
                       : <div className="iz-photo-empty">{t('common.noPhoto')}</div>}
                     <div className="iz-flex iz-wrap" style={{ gap: 8 }}>
                       <label className="iz-btn iz-btn-outline iz-btn-sm">
@@ -475,6 +487,7 @@ export function AdminVehicles() {
       create={izApi.createVehicle}
       update={izApi.updateVehicle}
       remove={izApi.deleteVehicle}
+      onView={(row) => navigate(busPath(row))}
       initialValues={{ type: 'Bus', statut: 'Normal' }}
       patchOnlyChanges
       toPayload={(payload, values) => {
@@ -497,7 +510,7 @@ export function AdminVehicles() {
       )}
       columns={[
         { key: 'immatriculation', label: t('search.plate'), sortValue: (row) => String(row.immatriculation ?? ''), render: (row) => <><a href={`#${busPath(row)}`} onClick={(event) => { event.preventDefault(); navigate(busPath(row)) }}><strong className="iz-mono">{row.immatriculation}</strong></a><div className="iz-small iz-muted">{translateValue(lang, row.type)}</div><button className="iz-btn iz-btn-primary iz-btn-sm" style={{ marginTop: 8 }} onClick={() => navigate(busPath(row) + '&qr=1')} aria-label={t('admin.viewQrAria', { plate: String(row.immatriculation ?? '') })}>{t('admin.downloadQr')}</button></> },
-        { key: 'photoUrl', label: t('bus.photoCaption'), render: (row) => row.photoUrl ? <img className="iz-thumb" src={String(row.photoUrl)} alt={t('bus.vehiclePhotoAlt', { plate: String(row.immatriculation ?? '') })} /> : <span className="iz-small iz-muted">—</span> },
+        { key: 'photoUrl', label: t('bus.photoCaption'), render: (row) => row.photoUrl ? <img className="iz-thumb" src={mediaUrl(row.photoUrl, 160)} alt={t('bus.vehiclePhotoAlt', { plate: String(row.immatriculation ?? '') })} loading="lazy" decoding="async" /> : <span className="iz-small iz-muted">—</span> },
         { key: 'proprietaireNom', label: t('search.owner'), sortValue: (row) => String(row.proprietaireNom ?? ''), render: (row) => text(row.proprietaireNom) },
         { key: 'cooperativeCode', label: t('search.cooperative'), sortValue: (row) => String(row.cooperativeCode ?? ''), render: (row) => <span className="iz-chip">{row.cooperativeCode ?? '—'}</span> },
         { key: 'ligne', label: t('search.line'), sortValue: (row) => String(row.ligne ?? ''), render: (row) => text(row.ligne) },
@@ -683,6 +696,7 @@ export function AdminCooperatives() {
         create={izApi.createCooperative}
         update={izApi.updateCooperative}
         remove={izApi.deleteCooperative}
+        onView={(row) => void openDetail(row)}
         searchText={(row) => [row.nom, row.code, row.description, row.contact].join(' ')}
         initialSort="nom"
         exportCible="cooperatives"
@@ -754,9 +768,11 @@ export function AdminCooperatives() {
 
 export function AdminOwners() {
   const { t } = useApp()
+  const [detail, setDetail] = useState<IZRecord | null>(null)
   const coops = useAsync(() => izApi.adminCooperatives(), [])
   const coopOptions = (coops.data ?? []).map((coop) => ({ value: String(coop.id), label: coop.nom }))
   return (
+    <>
     <CrudPage
       title={t('admin.owners')}
       subtitle={t('admin.ownersSubtitle')}
@@ -764,12 +780,13 @@ export function AdminOwners() {
       create={izApi.createOwner}
       update={izApi.updateOwner}
       remove={izApi.deleteOwner}
+      onView={setDetail}
       patchOnlyChanges
       searchText={(row) => [row.nom, row.telephone, row.cin, row.adresse, row.cooperativeCode].join(' ')}
       initialSort="nom"
       exportCible="proprietaires"
       columns={[
-        { key: 'photoUrl', label: t('admin.photo'), render: (row) => row.photoUrl ? <img className="iz-thumb" src={String(row.photoUrl)} alt={t('admin.ownerPhotoAlt', { name: String(row.nom ?? '') })} /> : <span className="iz-small iz-muted">—</span> },
+        { key: 'photoUrl', label: t('admin.photo'), render: (row) => row.photoUrl ? <img className="iz-thumb" src={mediaUrl(row.photoUrl, 160)} alt={t('admin.ownerPhotoAlt', { name: String(row.nom ?? '') })} loading="lazy" decoding="async" /> : <span className="iz-small iz-muted">—</span> },
         { key: 'nom', label: t('search.owner'), sortValue: (row) => String(row.nom ?? ''), render: (row) => <strong>{row.nom}</strong> },
         { key: 'telephone', label: t('admin.phone'), sortValue: (row) => String(row.telephone ?? ''), render: (row) => text(row.telephone) },
         { key: 'cin', label: t('admin.cin'), sortValue: (row) => String(row.cin ?? ''), render: (row) => text(row.cin) },
@@ -785,6 +802,25 @@ export function AdminOwners() {
         { key: 'photoUrl', label: t('admin.ownerPhoto'), type: 'photo', full: true, clearValue: null },
       ]}
     />
+      {detail && (
+        <Modal
+          title={String(detail.nom ?? '')}
+          onClose={() => setDetail(null)}
+          footer={<button className="iz-btn iz-btn-outline" onClick={() => setDetail(null)}>{t('common.close')}</button>}
+        >
+          {detail.photoUrl && (
+            <img className="iz-photo-preview" src={mediaUrl(detail.photoUrl, 280)} alt={t('admin.ownerPhotoAlt', { name: String(detail.nom ?? '') })} loading="lazy" decoding="async" style={{ marginBottom: 16 }} />
+          )}
+          <div className="iz-detail-grid">
+            <div className="iz-detail-item"><span>{t('search.owner')}</span><strong>{detail.nom || '—'}</strong></div>
+            <div className="iz-detail-item"><span>{t('admin.phone')}</span><strong>{detail.telephone || '—'}</strong></div>
+            <div className="iz-detail-item"><span>{t('admin.cin')}</span><strong>{detail.cin || '—'}</strong></div>
+            <div className="iz-detail-item"><span>{t('admin.address')}</span><strong>{detail.adresse || '—'}</strong></div>
+            <div className="iz-detail-item"><span>{t('search.cooperative')}</span><strong>{detail.cooperativeNom || detail.cooperativeCode || '—'}</strong></div>
+          </div>
+        </Modal>
+      )}
+    </>
   )
 }
 
@@ -1486,21 +1522,33 @@ export function AdminUsers() {
   const [photoTouched, setPhotoTouched] = useState(false)
   const [viewingAgent, setViewingAgent] = useState<number | null>(null)
   const [viewingPassword, setViewingPassword] = useState<IZRecord | null>(null)
+  const [roleFilter, setRoleFilter] = useState<'all' | IZAccountRole>('all')
+  const [query, setQuery] = useState('')
+  const [view, setView] = useState<UserViewMode>('grid')
+  const [badgesOpen, setBadgesOpen] = useState(false)
   const [resetTarget, setResetTarget] = useState<IZRecord | null>(null)
   const [resetPassword, setResetPassword] = useState('')
   const [resetConfirm, setResetConfirm] = useState('')
   const resetRequests = useAsync(() => izApi.passwordResetRequests(), [])
   const formRef = useRef<HTMLFormElement>(null)
+  const editingId = useRef<number | null>(null)
   const accounts = users.data ?? []
   const admins = accounts.filter((account) => account.role === 'admin').length
   const controllers = accounts.filter((account) => account.role === 'controleur').length
   const superadmins = accounts.filter((account) => account.role === 'superadmin').length
+  const accountName = (account: IZRecord) =>
+    [account.nom, account.prenom].filter(Boolean).join(' ') || String(account.email ?? '—')
+  const visible = accounts
+    .filter((account) => roleFilter === 'all' || account.role === roleFilter)
+    .filter((account) => matchesUserSearch(query, [account.nom, account.prenom, account.email, account.telephone, account.role, account.cin, account.fonction, account.matricule]))
+    .sort((a, b) => accountName(a).localeCompare(accountName(b), 'fr'))
   const isSuper = currentUser?.role === 'superadmin'
   const isAdmin = isSuper || currentUser?.role === 'admin'
   const atLimit = (role: IZAccountRole) => role === 'admin' ? admins >= 5 : role === 'controleur' ? controllers >= 100 : role === 'superadmin' && superadmins >= 1
   const isOwn = (account: IZRecord) => !currentUser || String(account.id) === String(currentUser.id)
   const canDelete = (account: IZRecord) => !isOwn(account) && (isSuper ? account.role !== 'superadmin' || superadmins > 1 : account.role === 'controleur')
   const canSeePassword = (account: IZRecord) => isSuper || account.role === 'controleur'
+  const badgeAccounts = accounts.filter((account) => account.role !== 'superadmin' && canSeePassword(account))
   const roleLabel = (role: unknown) => role === 'superadmin' ? t('admin.superadminOption') : role === 'admin' ? t('admin.adminOption') : t('admin.controllerOption')
   const disabled = busy || users.loading || Boolean(users.error) || !currentUser
   const reportError = (cause: unknown) => {
@@ -1585,16 +1633,25 @@ export function AdminUsers() {
     }
   }
 
-  const openEdit = (account: IZRecord) => {
+  const openEdit = async (account: IZRecord) => {
     setError('')
     setEditingAccount(account)
     setPhotoTouched(false)
+    editingId.current = Number(account.id)
     setEditForm({
       nom: account.nom ?? '', prenom: account.prenom ?? '',
       email: account.email ?? '', telephone: account.telephone ?? '',
       cin: account.cin ?? '', fonction: account.fonction ?? '',
       matricule: account.matricule ?? '', motDePasse: '',
     })
+    if (!account.photoDisponible) return
+    try {
+      const profile = await izApi.agentProfile(Number(account.id))
+      if (editingId.current !== Number(account.id) || !profile.photoIdentite) return
+      setEditForm((previous) => ({ ...previous, photoIdentite: profile.photoIdentite }))
+    } catch {
+      // La fiche reste modifiable même si l’aperçu de la photo ne charge pas.
+    }
   }
 
   const saveEdit = async (event?: FormEvent) => {
@@ -1668,6 +1725,9 @@ export function AdminUsers() {
     <>
       <PageHead title={t('admin.users')} subtitle={t('admin.usersSubtitle')}
         action={<div className="iz-flex iz-wrap">
+          <button className="iz-btn iz-btn-outline" disabled={users.loading || !badgeAccounts.length} onClick={() => setBadgesOpen(true)}>
+            <IdCard size={15} aria-hidden="true" /> {t('admin.badges')}
+          </button>
           <ExportButton cible="utilisateurs" label="Excel" />
           <button className="iz-btn iz-btn-primary" disabled={disabled} onClick={() => {
             setError('')
@@ -1676,10 +1736,6 @@ export function AdminUsers() {
           }}>{t('admin.createAccount')}</button>
         </div>}
       />
-      <p className="iz-small iz-muted" style={{ marginBottom: 16 }}>
-        {t('admin.usersCount', { admins, controllers, superadmins })}
-        {isSuper ? ` ${t('admin.superRights')}` : ` ${t('admin.adminRights')}`}
-      </p>
       <div className="iz-card" style={{ marginBottom: 18 }}>
         <div className="iz-section-head">
           <h3 style={{ fontSize: '1rem' }}>{t('admin.resetsTitle')}</h3>
@@ -1706,51 +1762,91 @@ export function AdminUsers() {
       {users.error && <div className="iz-card" role="alert">{users.error} <button className="iz-btn iz-btn-outline iz-btn-sm" disabled={busy || users.loading} onClick={() => void users.reload()}>{t('common.retry')}</button></div>}
       {busy && <p className="iz-small" role="status">{t('common.busy')}</p>}
       {users.loading ? <Loading /> : (
-        <DataTable
-          rows={accounts}
-          rowKey={(account) => String(account.id)}
-          rowLabel={(account) => String(account.nom ?? account.email ?? account.id)}
-          searchText={(account) => [account.nom, account.prenom, account.email, account.telephone, account.role, account.cin, account.fonction, account.matricule].join(' ')}
-          initialSort="nom"
-          busy={busy}
-          empty={<Empty />}
-          columns={[
-            { key: 'nom', label: t('admin.name'), sortValue: (account) => String(account.nom ?? ''), render: (account) => <><strong>{account.nom} {account.prenom}</strong>{isOwn(account) && currentUser && <span className="iz-small iz-muted"> {t('admin.you')}</span>}</> },
-            { key: 'email', label: t('admin.email'), sortValue: (account) => String(account.email ?? ''), render: (account) => <>{account.email}</> },
-            { key: 'role', label: t('admin.role'), sortValue: (account) => String(account.role ?? ''), render: (account) => (
-              <select className="iz-select" aria-label={t('admin.roleAria', { name: `${account.nom} ${account.prenom ?? ''}` })} value={account.role}
-                disabled={disabled || isOwn(account) || (!isSuper && account.role !== 'controleur')} onChange={(event) => void changeRole(account, event.target.value)}>
-                <option value="superadmin" disabled={!isSuper || (account.role !== 'superadmin' && superadmins >= 1)}>{t('admin.superadminOption')}</option>
-                <option value="admin" disabled={!isSuper || (account.role !== 'admin' && admins >= 5)}>{t('admin.adminOption')}</option>
-                <option value="controleur" disabled={account.role !== 'controleur' && controllers >= 100}>{t('admin.controllerOption')}</option>
-              </select>
-            ) },
-            ...(isAdmin ? [
-              { key: 'cin', label: t('admin.cin'), sortValue: (account: IZRecord) => String(account.cin ?? ''), render: (account: IZRecord) => <span className="iz-small iz-mono">{account.cin ?? '—'}</span> },
-              { key: 'fonction', label: t('control.fonction'), sortValue: (account: IZRecord) => String(account.fonction ?? ''), render: (account: IZRecord) => <span className="iz-small">{account.fonction ?? '—'}</span> },
-              { key: 'matricule', label: t('control.matricule'), sortValue: (account: IZRecord) => String(account.matricule ?? ''), render: (account: IZRecord) => <span className="iz-small iz-mono">{account.matricule ?? '—'}</span> },
-              { key: 'profilComplet', label: t('admin.profile'), sortValue: (account: IZRecord) => (account.profilComplet ? 1 : 0), render: (account: IZRecord) => account.role === 'controleur' ? (
-                <span className={`iz-badge ${account.profilComplet ? 'iz-badge-green' : 'iz-badge-amber'}`}>
-                  {account.profilComplet ? t('admin.complete') : t('admin.toComplete')}
-                </span>
-              ) : <span className="iz-small iz-muted">—</span> },
-            ] : []),
-          ]}
-          actions={(account) => (
-            <>
-              {canSeePassword(account) && (
-                <><button className="iz-btn iz-btn-outline iz-btn-sm" onClick={() => setViewingPassword(account)}>{t('admin.showPassword')}</button>{' '}</>
-              )}
-              {account.role === 'controleur' && (
-                <><button className="iz-btn iz-btn-ghost iz-btn-sm" onClick={() => setViewingAgent(Number(account.id))}>{t('admin.profile')}</button>{' '}</>
-              )}
-              <button className="iz-btn iz-btn-outline iz-btn-sm" disabled={busy} onClick={() => openEdit(account)}>{t('common.edit')}</button>{' '}
-              {canDelete(account) && (
-                <button className="iz-btn iz-btn-danger iz-btn-sm" disabled={disabled} onClick={() => { setError(''); setDeleting(account) }}>{t('common.delete')}</button>
-              )}
-            </>
+        <>
+          <UserStatTiles
+            active={roleFilter}
+            onSelect={(key) => setRoleFilter(key as 'all' | IZAccountRole)}
+            items={[
+              { key: 'all', value: accounts.length, label: t('common.all') },
+              { key: 'admin', value: `${admins} / 5`, label: t('admin.tileAdmins') },
+              { key: 'controleur', value: `${controllers} / 100`, label: t('admin.tileControllers') },
+              { key: 'superadmin', value: `${superadmins} / 1`, label: t('admin.tileSuperadmins') },
+            ]}
+          />
+          <p className="iz-small iz-muted" style={{ margin: '0 0 14px' }}>
+            {isSuper ? t('admin.superRights') : t('admin.adminRights')}
+          </p>
+          <UserToolbar
+            query={query}
+            onQueryChange={setQuery}
+            placeholder={t('admin.searchUsers')}
+            view={view}
+            onViewChange={setView}
+          />
+          {visible.length === 0 ? (
+            <Empty message={accounts.length === 0 ? undefined : t('common.noResult')} />
+          ) : (
+            <div className={view === 'list' ? 'iz-user-grid iz-user-grid--list' : 'iz-user-grid'}>
+              {visible.map((account) => (
+                <UserCard
+                  key={account.id}
+                  photo={account.photoIdentite ?? null}
+                  avatarName={accountName(account)}
+                  name={<>
+                    {accountName(account)}
+                    {isOwn(account) && currentUser && <span className="iz-small iz-muted"> {t('admin.you')}</span>}
+                  </>}
+                  badges={<>
+                    <span className={`iz-badge${account.role === 'superadmin' ? ' iz-badge-red' : account.role === 'admin' ? ' iz-badge-blue' : ''}`}>{roleLabel(account.role)}</span>
+                    {account.role === 'controleur' && (
+                      <span className={`iz-badge ${account.profilComplet ? 'iz-badge-green' : 'iz-badge-amber'}`}>
+                        {account.profilComplet ? t('admin.complete') : t('admin.toComplete')}
+                      </span>
+                    )}
+                  </>}
+                  actions={<>
+                    {account.role === 'controleur' && (
+                      <UserCardButton label={t('admin.profile')} onClick={() => setViewingAgent(Number(account.id))}>
+                        <Eye size={16} aria-hidden="true" />
+                      </UserCardButton>
+                    )}
+                    <UserCardButton label={t('common.edit')} disabled={busy} onClick={() => void openEdit(account)}>
+                      <Pencil size={16} aria-hidden="true" />
+                    </UserCardButton>
+                    {canDelete(account) && (
+                      <UserCardButton label={t('common.delete')} danger disabled={disabled} onClick={() => { setError(''); setDeleting(account) }}>
+                        <Trash2 size={16} aria-hidden="true" />
+                      </UserCardButton>
+                    )}
+                  </>}
+                  meta={[
+                    { icon: <Mail size={14} aria-hidden="true" />, label: t('admin.email'), value: account.email || '—' },
+                    ...(isAdmin ? [
+                      { icon: <Phone size={14} aria-hidden="true" />, label: t('admin.phone'), value: account.telephone || '—' },
+                      { icon: <IdCard size={14} aria-hidden="true" />, label: t('admin.cin'), value: account.cin || '—', mono: true },
+                      { icon: <Briefcase size={14} aria-hidden="true" />, label: t('control.fonction'), value: account.fonction || '—' },
+                      { icon: <Hash size={14} aria-hidden="true" />, label: t('control.matricule'), value: account.matricule || '—', mono: true },
+                    ] : []),
+                  ]}
+                  footer={<>
+                    <label className="iz-flex iz-user-role">
+                      <span className="iz-small iz-muted">{t('admin.role')}</span>
+                      <select className="iz-select" aria-label={t('admin.roleAria', { name: accountName(account) })} value={account.role}
+                        disabled={disabled || isOwn(account) || (!isSuper && account.role !== 'controleur')} onChange={(event) => void changeRole(account, event.target.value)}>
+                        <option value="superadmin" disabled={!isSuper || (account.role !== 'superadmin' && superadmins >= 1)}>{t('admin.superadminOption')}</option>
+                        <option value="admin" disabled={!isSuper || (account.role !== 'admin' && admins >= 5)}>{t('admin.adminOption')}</option>
+                        <option value="controleur" disabled={account.role !== 'controleur' && controllers >= 100}>{t('admin.controllerOption')}</option>
+                      </select>
+                    </label>
+                    {canSeePassword(account) && (
+                      <button className="iz-btn iz-btn-outline iz-btn-sm" disabled={busy} onClick={() => setViewingPassword(account)}>{t('admin.showPassword')}</button>
+                    )}
+                  </>}
+                />
+              ))}
+            </div>
           )}
-        />
+        </>
       )}
       {creating && (
         <Modal title={t('admin.createAccountTitle')} onClose={() => { if (!busy) setCreating(false) }} footer={<>
@@ -1762,7 +1858,7 @@ export function AdminUsers() {
             <Field label={t('admin.lastNameRequired')}><input className="iz-input" required maxLength={100} autoComplete="family-name" disabled={busy} value={form.nom} onChange={(event) => setForm({ ...form, nom: event.target.value })} /></Field>
             <Field label={t('admin.firstName')}><input className="iz-input" maxLength={100} autoComplete="given-name" disabled={busy} value={form.prenom ?? ''} onChange={(event) => setForm({ ...form, prenom: event.target.value })} /></Field>
             <Field label={t('admin.emailRequired')}><input className="iz-input" type="email" required maxLength={190} autoComplete="off" disabled={busy} value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} /></Field>
-            <Field label={t('admin.phone')}><input className="iz-input" type="tel" maxLength={30} autoComplete="off" disabled={busy} value={form.telephone ?? ''} onChange={(event) => setForm({ ...form, telephone: event.target.value })} /></Field>
+            <Field label={t('admin.phone')}><input className="iz-input" type="tel" inputMode="tel" maxLength={30} autoComplete="off" disabled={busy} value={form.telephone ?? ''} onChange={(event) => setForm({ ...form, telephone: event.target.value })} /></Field>
             <Field label={t('admin.cinNumber')}><input className="iz-input" maxLength={40} disabled={busy} value={form.cin ?? ''} onChange={(event) => setForm({ ...form, cin: event.target.value })} /></Field>
             <Field label={t('control.fonction')}><input className="iz-input" maxLength={120} disabled={busy} value={form.fonction ?? ''} onChange={(event) => setForm({ ...form, fonction: event.target.value })} /></Field>
             <Field label={t('control.matricule')}><input className="iz-input" maxLength={60} disabled={busy} value={form.matricule ?? ''} onChange={(event) => setForm({ ...form, matricule: event.target.value })} /></Field>
@@ -1809,7 +1905,7 @@ export function AdminUsers() {
               <input className="iz-input" type="email" required maxLength={190} disabled={busy} value={String(editForm.email ?? '')} onChange={(event) => setEditForm({ ...editForm, email: event.target.value })} />
             </Field>
             <Field label={t('admin.phone')}>
-              <input className="iz-input" type="tel" maxLength={30} disabled={busy} value={String(editForm.telephone ?? '')} onChange={(event) => setEditForm({ ...editForm, telephone: event.target.value })} />
+              <input className="iz-input" type="tel" inputMode="tel" maxLength={30} disabled={busy} value={String(editForm.telephone ?? '')} onChange={(event) => setEditForm({ ...editForm, telephone: event.target.value })} />
             </Field>
             <Field label={t('admin.cinNumber')}>
               <input className="iz-input" maxLength={40} disabled={busy} value={String(editForm.cin ?? '')} onChange={(event) => setEditForm({ ...editForm, cin: event.target.value })} />
@@ -1852,6 +1948,7 @@ export function AdminUsers() {
         </Modal>
       )}
       {viewingAgent && <AgentProfileDialog id={viewingAgent} onClose={() => setViewingAgent(null)} />}
+      {badgesOpen && <CredentialsBadgesDialog accounts={badgeAccounts} onClose={() => setBadgesOpen(false)} />}
       {viewingPassword && <UserPasswordDialog account={viewingPassword} onClose={() => setViewingPassword(null)} />}
     </>
   )

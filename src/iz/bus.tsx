@@ -5,7 +5,8 @@ import VehicleQrDialog from '../VehicleQrDialog'
 import { photoUrl } from '../api'
 import { izApi } from './api'
 import type { IZRecord } from './api'
-import { translateError, translateValue } from './i18n'
+import { formatDate, translateError, translateValue } from './i18n'
+import { mediaUrl } from './media'
 import { Alert, ConfirmDialog, ExportButton, Field, Loading, Modal, PageHead, StatusBadge, geolocate, useApp, useAsync } from './components'
 import { attestationState } from './attestation-utils'
 import { photoDataUrl } from './photo'
@@ -166,8 +167,8 @@ export function PublicScanPage() {
     catch (reason) { setError(translateError(lang, reason, 'scan.invalidPlate')) }
   }
   return <>
-    <PageHead title={t('scan.title')} subtitle={t('scan.subtitle')} />
-    <div className="iz-card" style={{ maxWidth: 760 }}>
+    <PageHead center title={t('scan.title')} subtitle={t('scan.subtitle')} />
+    <div className="iz-card" style={{ maxWidth: 760, margin: '0 auto' }}>
       <QrScanner onScan={open} />
       <form className="iz-form-grid" onSubmit={(event) => { event.preventDefault(); open(plate) }}>
         <Field label={t('scan.fieldLabel')} full><input className="iz-input" required maxLength={2048} value={plate} onChange={(event) => setPlate(event.target.value)} placeholder={t('scan.platePlaceholder')} /></Field>
@@ -218,13 +219,15 @@ export function BusInformation({ vehicle, staff = false, canEditPhoto = false, o
     ['bus.ownerPhone', vehicle.proprietaireTelephone],
     ['bus.coop', vehicle.cooperativeNom ?? vehicle.cooperativeCode],
   ]
+  // L'état de la licence est public : il conditionne le droit d'exploiter le bus.
+  const licenceVisible = vehicle.statutLicence != null || vehicle.licenceFin != null
   return <>
     {(vehicle.photoUrl || (staff && vehicle.proprietairePhoto) || canEditPhoto) && (
       <div className="iz-photo-grid" style={{ marginTop: 16 }}>
         {(vehicle.photoUrl || canEditPhoto) && (
           <figure className="iz-photo-card">
             {vehicle.photoUrl
-              ? <img src={String(vehicle.photoUrl)} alt={t('bus.vehiclePhotoAlt', { plate: String(vehicle.immatriculation ?? '') })} />
+              ? <img src={mediaUrl(vehicle.photoUrl, 1000)} alt={t('bus.vehiclePhotoAlt', { plate: String(vehicle.immatriculation ?? '') })} loading="lazy" decoding="async" />
               : <div className="iz-photo-card-empty">{t('bus.noPhoto')}</div>}
             <figcaption>
               {t('bus.photoCaption')}
@@ -250,7 +253,7 @@ export function BusInformation({ vehicle, staff = false, canEditPhoto = false, o
         )}
         {staff && vehicle.proprietairePhoto && (
           <figure className="iz-photo-card">
-            <img src={String(vehicle.proprietairePhoto)} alt={t('bus.ownerPhotoAlt', { name: String(vehicle.proprietaireNom ?? '') })} />
+            <img src={mediaUrl(vehicle.proprietairePhoto, 600)} alt={t('bus.ownerPhotoAlt', { name: String(vehicle.proprietaireNom ?? '') })} loading="lazy" decoding="async" />
             <figcaption>{t('bus.ownerPhotoCaption')}</figcaption>
           </figure>
         )}
@@ -259,7 +262,12 @@ export function BusInformation({ vehicle, staff = false, canEditPhoto = false, o
     <div className="iz-detail-grid" style={{ marginTop: 16 }}>
       {fields.map(([label, value]) => <div className="iz-detail-item" key={label}><span>{t(label)}</span><strong>{value == null || value === '' ? t('common.notProvided') : translateValue(lang, value)}</strong></div>)}
       <div className="iz-detail-item"><span>{t('bus.vehicleState')}</span><StatusBadge status={vehicle.statut} /></div>
-      {staff && <div className="iz-detail-item"><span>{t('bus.licenceState')}</span><StatusBadge status={vehicle.statutLicence} /></div>}
+      {licenceVisible && (
+        <div className="iz-detail-item"><span>{t('bus.licenceState')}</span><StatusBadge status={vehicle.statutLicence} /></div>
+      )}
+      {!staff && vehicle.licenceFin != null && vehicle.licenceFin !== '' && (
+        <div className="iz-detail-item"><span>{t('bus.licenceEnd')}</span><strong>{formatDate(vehicle.licenceFin)}</strong></div>
+      )}
       {staff && vehicle.nbFourrieres != null && <div className="iz-detail-item"><span>{t('impound.count')}</span><strong style={{ fontVariantNumeric: 'tabular-nums' }}>{Number(vehicle.nbFourrieres)}</strong></div>}
     </div>
     {staff && <p className="iz-small iz-muted" style={{ marginTop: 12 }}>{t('bus.sixMonths')}</p>}
@@ -293,7 +301,7 @@ function CrewAttestation({ type, row }: { type: 'capacite' | 'receveur'; row: IZ
     <div className="iz-detail-item">
       <span>{t(type === 'capacite' ? 'bus.capacity' : 'bus.receveur')} — {name || t('common.notProvided')}</span>
       <StatusBadge status={attestationState(row)} />
-      {photo && <img src={photo} alt={t('bus.crewPhotoAlt', { name })} style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 10, marginTop: 8 }} />}
+      {photo && <img src={mediaUrl(photo, 240)} alt={t('bus.crewPhotoAlt', { name })} loading="lazy" decoding="async" style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 10, marginTop: 8 }} />}
       <div className="iz-small iz-muted" style={{ marginTop: 8, display: 'grid', gap: 2 }}>
         {lines.map(([label, value]) => <div key={label}>{label} : {value}</div>)}
         <div>{t('bus.validUntil', { date: validity })}</div>

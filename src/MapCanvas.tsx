@@ -13,7 +13,7 @@ import { COMMUNE_ANTSIRABE_1 } from './iz/antsirabe-1'
 export interface MapPoint {
   key: string
   label: string
-  kind: 'vehicle' | 'scan' | 'arret' | 'trace' | 'signal'
+  kind: 'vehicle' | 'scan' | 'arret' | 'trace' | 'signal' | 'position' | 'controller'
   color: string
   latitude: number
   longitude: number
@@ -38,7 +38,7 @@ interface Coordinates {
   longitude: number
 }
 
-interface MapCanvasProps {
+export interface MapCanvasProps {
   points: MapPoint[]
   lines?: MapLine[]
   vehicle?: MapVehiclePosition | null
@@ -350,22 +350,46 @@ function installTerrain(map: MapLibreMap, actif: boolean) {
   if (!actif) {
     if (map.getTerrain()) map.setTerrain(null)
     removeLayer(map, 'relief')
+    if (map.getSource('terrain-ombrage')) map.removeSource('terrain-ombrage')
     return
   }
+  const tuiles = ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png']
   if (!map.getSource('terrain-dem')) {
     map.addSource('terrain-dem', {
       type: 'raster-dem',
-      tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+      tiles: [...tuiles],
       encoding: 'terrarium',
       tileSize: 256,
       maxzoom: 15,
       attribution: 'Relief © Mapzen / AWS Terrain Tiles',
     })
   }
-  // Le relief est deja ombre par le moteur de terrain : une couche hillshade
-  // sur la meme source est inutile et declenche un avertissement MapLibre.
-  removeLayer(map, 'relief')
+  // Source dediee a l'ombrage : terrain et hillshade sur la meme source
+  // declenchent un avertissement MapLibre.
+  if (!map.getSource('terrain-ombrage')) {
+    map.addSource('terrain-ombrage', {
+      type: 'raster-dem',
+      tiles: [...tuiles],
+      encoding: 'terrarium',
+      tileSize: 256,
+      maxzoom: 15,
+    })
+  }
   map.setTerrain({ source: 'terrain-dem', exaggeration: 1.5 });
+  // A plat, la deformation du terrain ne se voit pas : l'ombrage des pentes
+  // rend le relief lisible sur la carte 2D. Place sous les etiquettes.
+  if (!map.getLayer('relief')) {
+    const premiereEtiquette = (map.getStyle()?.layers ?? []).find((couche) => couche.type === 'symbol')
+    map.addLayer({
+      id: 'relief',
+      type: 'hillshade',
+      source: 'terrain-ombrage',
+      paint: {
+        'hillshade-illumination-anchor': 'map',
+        'hillshade-exaggeration': 0.35,
+      },
+    }, premiereEtiquette?.id)
+  }
 }
 
 /** Retire une couche et sa source si elles existent. */
@@ -729,7 +753,7 @@ function installPointLayers(map: MapLibreMap) {
       id: 'points-labels',
       type: 'symbol',
       source: 'points',
-      filter: ['!=', ['get', 'kind'], 'arret'],
+      filter: ['all', ['!=', ['get', 'kind'], 'arret'], ['!=', ['get', 'kind'], 'controller']],
       minzoom: 14,
       layout: {
         'text-field': ['get', 'label'],
@@ -743,6 +767,30 @@ function installPointLayers(map: MapLibreMap) {
         'text-color': '#ffffff',
         'text-halo-color': 'rgba(12,20,28,0.85)',
         'text-halo-width': 1.4,
+      },
+    })
+  }
+  // Contrôleurs : le nom reste lisible quel que soit le zoom.
+  if (!map.getLayer('points-controllers-labels')) {
+    map.addLayer({
+      id: 'points-controllers-labels',
+      type: 'symbol',
+      source: 'points',
+      filter: ['==', ['get', 'kind'], 'controller'],
+      layout: {
+        'text-field': ['get', 'label'],
+        'text-font': ['Noto Sans Regular'],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 10, 11, 16, 12.5],
+        'text-offset': [0, 1.4],
+        'text-anchor': 'top',
+        'text-allow-overlap': true,
+        'text-optional': false,
+        'text-padding': 2,
+      },
+      paint: {
+        'text-color': '#ffffff',
+        'text-halo-color': 'rgba(6,78,59,0.92)',
+        'text-halo-width': 1.7,
       },
     })
   }
@@ -1096,6 +1144,13 @@ export default function MapCanvas(props: MapCanvasProps) {
       <div className="map-page__zoom" role="group" aria-label={props.zoomLabels?.group ?? 'Zoom de la carte'}>
         <button type="button" aria-label={props.zoomLabels?.zoomIn ?? 'Zoom avant'} onClick={() => mapRef.current?.zoomIn()}>+</button>
         <button type="button" aria-label={props.zoomLabels?.zoomOut ?? 'Zoom arrière'} onClick={() => mapRef.current?.zoomOut()}>−</button>
+      </div>
+      <div className="map-page__attribution">
+        ©&nbsp;
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>
+        &nbsp;·&nbsp;
+        <a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a>
+        &nbsp;·&nbsp;Imagerie © Esri
       </div>
     </>
   )

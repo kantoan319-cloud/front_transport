@@ -1,19 +1,21 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
+import type { FormEvent } from 'react'
 import QRCode from 'qrcode'
 import {
-  ArrowLeft, ArrowRight, Bus, ChartColumn, Download, Handshake, MapPin, Megaphone, Search,
-  ShieldCheck, Smartphone, Users,
+  ArrowLeft, ArrowRight, ChartColumn, Download, Handshake, MapPin, Megaphone, Search,
+  ShieldCheck, Smartphone,
 } from 'lucide-react'
-import MapCanvas from '../MapCanvas'
+import LazyMap from './LazyMap'
 import type { MapLine, MapPoint } from '../MapCanvas'
 import { izApi } from './api'
 import type { IZRecord } from './api'
 import { translate, translateError, translateValue } from './i18n'
+import { mediaUrl } from './media'
+import { isAppMode } from './appmode'
 import {
   Alert, Empty, Field, Loading, Modal, PageHead, PasswordInput, StatusBadge, geolocate, useApp, useAsync,
 } from './components'
-import busPhoto from '../assets/bus.jpg'
+import townhall from '../assets/townhall.webp'
 
 const dateText = (value?: string | null) => (value ? String(value).slice(0, 10) : '—')
 
@@ -26,7 +28,7 @@ const downloadBase = (/^(localhost|127\.0\.0\.1)$/.test(window.location.hostname
 const downloadUrl = (file: string) => `${downloadBase}/downloads/${file}`
 
 /** QR code d'un lien de telechargement (genere cote client, sans service externe). */
-function DownloadQr({ url, caption }: { url: string; caption: string }) {
+function DownloadQr({ url, caption, size = 132 }: { url: string; caption: string; size?: number }) {
   const [src, setSrc] = useState<string | null>(null)
   useEffect(() => {
     let active = true
@@ -38,9 +40,9 @@ function DownloadQr({ url, caption }: { url: string; caption: string }) {
   return (
     <figure style={{ margin: 0, textAlign: 'center' }}>
       {src
-        ? <img src={src} alt={caption} width={132} height={132} style={{ display: 'block', borderRadius: 10, border: '1px solid rgb(var(--bd-gray-200))' }} />
-        : <div style={{ width: 132, height: 132, borderRadius: 10, background: 'rgb(var(--bg-gray-100))' }} />}
-      <figcaption className="iz-small iz-muted" style={{ marginTop: 6, maxWidth: 148, marginInline: 'auto' }}>{caption}</figcaption>
+        ? <img src={src} alt={caption} width={size} height={size} style={{ display: 'block', borderRadius: 10, border: '1px solid rgb(var(--bd-gray-200))' }} />
+        : <div style={{ width: size, height: size, borderRadius: 10, background: 'rgb(var(--bg-gray-100))' }} />}
+      <figcaption className="iz-tiny iz-muted" style={{ marginTop: 4, maxWidth: size + 16, marginInline: 'auto' }}>{caption}</figcaption>
     </figure>
   )
 }
@@ -48,25 +50,6 @@ function DownloadQr({ url, caption }: { url: string; caption: string }) {
 /* ------------------------------------------------------------------ */
 /* Accueil                                                             */
 /* ------------------------------------------------------------------ */
-
-/** Carte statistique : cliquable seulement si la page cible est autorisée. */
-function StatCard({ icon, value, label, path, attr }: {
-  icon: ReactNode
-  value?: number
-  label: string
-  path?: string
-  attr?: string
-}) {
-  const { navigate } = useApp()
-  const body = <>
-    <div className="iz-stat-icon">{icon}</div>
-    <div className="iz-stat-value">{value ?? '—'}</div>
-    <div className="iz-stat-label">{label}</div>
-  </>
-  return path
-    ? <button type="button" className="iz-card iz-stat iz-card-hover iz-stat-link" onClick={() => navigate(path)} title={attr}>{body}</button>
-    : <div className="iz-card iz-stat" title={attr}>{body}</div>
-}
 
 export function HomePage() {
   const { t, navigate, user } = useApp()
@@ -95,10 +78,11 @@ export function HomePage() {
     { icon: <ChartColumn size={22} />, title: t('home.f4Title'), text: t('home.f4Text') },
   ]
   const isAdmin = user?.role === 'admin' || user?.role === 'superadmin'
-  const isStaff = isAdmin || user?.role === 'controleur'
+  const appMode = isAppMode()
   return (
     <>
       <section className="iz-hero">
+        <img className="iz-hero-building" src={townhall} alt="" aria-hidden="true" />
         <span className="iz-hero-badge"><span className="iz-dot" />{t('home.badge')}</span>
         <h1>{t('home.title')}</h1>
         <p>{t('home.subtitle')}</p>
@@ -111,35 +95,9 @@ export function HomePage() {
             {t('home.ctaSignal')}
           </button>
         </div>
-        <img className="iz-hero-photo" src={busPhoto} alt={t('home.photoAlt')} />
       </section>
 
       <section className="iz-section" style={{ marginTop: 28 }}>
-        <div className="iz-grid iz-grid-4">
-          <StatCard
-            icon={<Bus size={20} />} value={data?.vehicules} label={t('home.statVehicles')}
-            path={user ? '/recherche' : '/scan'}
-            attr={user ? t('home.searchTitleAttr') : t('home.ctaScan')}
-          />
-          <StatCard
-            icon={<Handshake size={20} />} value={data?.cooperatives} label={t('home.statCoops')}
-            path={user ? '/cooperatives' : undefined}
-            attr={t('home.coopsTitleAttr')}
-          />
-          <StatCard
-            icon={<Users size={20} />} value={data?.proprietaires} label={t('home.statOwners')}
-            path={isAdmin ? '/admin/owners' : isStaff ? '/controle/proprietaires' : undefined}
-            attr={t('home.ownersTitleAttr')}
-          />
-          <StatCard
-            icon={<Megaphone size={20} />} value={data?.signalements} label={t('home.statSignals')}
-            path={user ? '/suivi' : '/signaler'}
-            attr={user ? t('home.trackTitleAttr') : t('home.ctaSignal')}
-          />
-        </div>
-      </section>
-
-      <section className="iz-section">
         <div className="iz-section-head">
           <div>
             <div className="iz-eyebrow">{t('nav.brand')} CU/ABE</div>
@@ -158,37 +116,40 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="iz-section">
-        <div className="iz-section-head">
-          <div>
-            <div className="iz-eyebrow">{t('nav.brand')} CU/ABE</div>
-            <h2>{t('home.mobileTitle')}</h2>
-            <p className="iz-muted">{t('home.mobileSubtitle')}</p>
-          </div>
-        </div>
-        <div className="iz-grid">
-          <div className="iz-card iz-card-hover">
-            <div className="iz-feature-icon"><Smartphone size={22} /></div>
-            <h3 style={{ fontSize: '1rem', marginBottom: 6 }}>{t('home.androidCard')}</h3>
-            <p className="iz-muted iz-small">
-              {t('home.androidText')}
-            </p>
-            <div className="iz-flex iz-wrap" style={{ marginTop: 12, gap: 18, alignItems: 'center', justifyContent: 'space-between' }}>
-              <div className="iz-flex iz-wrap" style={{ gap: 8 }}>
-                <a className="iz-btn iz-btn-primary iz-btn-sm" href={downloadUrl('gestion-bus.apk')} download title={t('home.apkTitle')}>
-                  <Download size={15} /> {t('home.mobileDownload')}
-                </a>
-                <button className="iz-btn iz-btn-outline iz-btn-sm" onClick={installPwa}>{t('home.mobileInstall')}</button>
-              </div>
-              <DownloadQr url={downloadUrl('gestion-bus.apk')} caption={t('home.qrCaption')} />
+      {!appMode && (
+        <section className="iz-section" style={{ marginBottom: 24 }}>
+          <div className="iz-section-head" style={{ marginBottom: 12 }}>
+            <div>
+              <div className="iz-eyebrow">{t('nav.brand')} CU/ABE</div>
+              <h2>{t('home.mobileTitle')}</h2>
             </div>
           </div>
-        </div>
-        <p className="iz-small iz-muted" style={{ marginTop: 10 }}>{t('home.mobileHelp')}</p>
-      </section>
+          <div className="iz-card" style={{ padding: '14px 18px' }}>
+            <div className="iz-flex iz-wrap" style={{ gap: 16, alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ flex: '1 1 300px', minWidth: 0 }}>
+                <div className="iz-flex" style={{ gap: 10, alignItems: 'center' }}>
+                  <span className="iz-feature-icon" style={{ width: 34, height: 34, borderRadius: 9, marginBottom: 0 }}>
+                    <Smartphone size={17} />
+                  </span>
+                  <h3 style={{ fontSize: '0.95rem', margin: 0 }}>{t('home.androidCard')}</h3>
+                </div>
+                <p className="iz-muted iz-small" style={{ margin: '6px 0 10px' }}>{t('home.androidText')}</p>
+                <div className="iz-flex iz-wrap" style={{ gap: 8 }}>
+                  <a className="iz-btn iz-btn-primary iz-btn-sm" href={downloadUrl('gestion-bus.apk')} download title={t('home.apkTitle')}>
+                    <Download size={15} /> {t('home.mobileDownload')}
+                  </a>
+                  <button className="iz-btn iz-btn-outline iz-btn-sm" onClick={installPwa}>{t('home.mobileInstall')}</button>
+                </div>
+              </div>
+              <DownloadQr url={downloadUrl('gestion-bus.apk')} caption={t('home.qrCaption')} size={88} />
+            </div>
+          </div>
+          <p className="iz-tiny iz-muted" style={{ marginTop: 8 }}>{t('home.mobileHelp')}</p>
+        </section>
+      )}
 
       {/* Logiciel de bureau : reserve aux administrateurs et super administrateurs. */}
-      {isAdmin && (
+      {isAdmin && !appMode && (
         <section className="iz-section">
           <div className="iz-section-head">
             <div>
@@ -234,18 +195,6 @@ export function HomePage() {
           </div>
         </section>
       )}
-
-      <section className="iz-iz-card iz-card" style={{ textAlign: 'center', padding: '36px 24px' }}>
-        <h2>{t('home.ctaFooter')}</h2>
-        <div className="iz-hero-actions" style={{ justifyContent: 'center' }}>
-          <button className="iz-btn iz-btn-primary" onClick={() => navigate('/recherche')}>
-            {t('home.ctaSearch')}
-          </button>
-          <button className="iz-btn iz-btn-outline" onClick={() => navigate('/carte')}>
-            {t('nav.map')}
-          </button>
-        </div>
-      </section>
     </>
   )
 }
@@ -412,7 +361,7 @@ function VehicleDetail({ vehicle, onClose }: { vehicle: IZRecord; onClose: () =>
         <>
           {record.photoUrl && (
             <figure className="iz-photo-card" style={{ maxWidth: 420, marginBottom: 16 }}>
-              <img src={String(record.photoUrl)} alt={t('search.photoAlt', { plate: String(vehicle.immatriculation) })} />
+              <img src={mediaUrl(record.photoUrl, 900)} alt={t('search.photoAlt', { plate: String(vehicle.immatriculation) })} loading="lazy" decoding="async" />
               <figcaption>{t('search.photoCaption')}</figcaption>
             </figure>
           )}
@@ -537,8 +486,8 @@ export function SignalPage() {
 
   return (
     <>
-      <PageHead title={t('signal.title')} subtitle={t('signal.subtitle')} />
-      <div className="iz-card" style={{ maxWidth: 760 }}>
+      <PageHead center title={t('signal.title')} subtitle={t('signal.subtitle')} />
+      <div className="iz-card" style={{ maxWidth: 760, margin: '0 auto' }}>
         {reference ? (
           <div>
             <Alert type="success">{t('signal.success')} <strong className="iz-mono">{reference}</strong></Alert>
@@ -656,7 +605,7 @@ export function TrackPage() {
               <div style={{ marginTop: 16 }}>
                 <h3 style={{ fontSize: '.95rem', marginBottom: 8 }}>{t('track.positionTitle')}</h3>
                 <div className="iz-map-box" style={{ height: 340 }}>
-                  <MapCanvas
+                  <LazyMap
                     points={[{
                       key: 'signal', label: t('track.signalLabel'), kind: 'signal', color: '#dc2626',
                       latitude: Number(data.latitude), longitude: Number(data.longitude),
@@ -762,7 +711,7 @@ export function MapPage() {
       />
       <div className="iz-map-layout">
         <div className="iz-map-box">
-          <MapCanvas
+          <LazyMap
             points={points}
             lines={mapLines}
             vehicle={null}
@@ -961,7 +910,7 @@ export function LoginPage() {
               {t('auth.resetHelp')}
             </p>
             <Field label={t('auth.email')} full>
-              <input className="iz-input" type="email" required autoComplete="username" value={resetEmail} onChange={(e) => setResetEmail(e.target.value)} />
+              <input className="iz-input" type="email" required autoComplete="email" value={resetEmail} onChange={(e) => setResetEmail(e.target.value)} />
             </Field>
             <div className="iz-flex iz-wrap" style={{ marginTop: 10 }}>
               <button className="iz-btn iz-btn-primary iz-btn-sm" disabled={resetBusy} type="submit">

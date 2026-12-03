@@ -1,4 +1,5 @@
-import { Alert, Footer, Header, Loading, Toast, useApp } from './components'
+import { useEffect } from 'react'
+import { Alert, AppTabBar, Footer, Header, Loading, OfflineBanner, Toast, useApp } from './components'
 import { BusPage, ImpoundsPage, PublicScanPage } from './bus'
 import {
   CooperativesPage, HomePage, LoginPage, SearchPage,
@@ -21,6 +22,10 @@ import { AdminLines } from './lines'
 import { ManualPage } from './manual'
 import { NotificationsPage } from './notifications'
 import { AdminControllerProfiles, ControllerProfilePage } from './profiles'
+import { ErrorBoundary } from './ErrorBoundary'
+import { ControllerPresence } from './presence'
+import { PrivacyPage } from './legal'
+import { isAppMode } from './appmode'
 
 function AccessDenied({ message }: { message: string }) {
   return (
@@ -30,9 +35,45 @@ function AccessDenied({ message }: { message: string }) {
   )
 }
 
+function NotFoundPage() {
+  const { t, navigate } = useApp()
+  return (
+    <div className="iz-card" style={{ maxWidth: 560, margin: '40px auto', textAlign: 'center' }}>
+      <span className="iz-eyebrow">404</span>
+      <h1 style={{ fontSize: '1.4rem', margin: '8px 0 12px' }}>{t('notFound.title')}</h1>
+      <p className="iz-muted">{t('notFound.text')}</p>
+      <button type="button" className="iz-btn iz-btn-primary" style={{ marginTop: 18 }} onClick={() => navigate('/')}>
+        {t('notFound.home')}
+      </button>
+    </div>
+  )
+}
+
+function titleKeyFor(path: string): string {
+  if (path === '/scan' || path === '/bus' || path === '/controle/scan') return 'nav.scan'
+  if (path === '/recherche') return 'nav.search'
+  if (path === '/signaler') return 'nav.signal'
+  if (path === '/suivi') return 'nav.track'
+  if (path === '/carte') return 'nav.map'
+  if (path === '/cooperatives') return 'coops.title'
+  if (path === '/connexion') return 'nav.login'
+  if (path === '/confidentialite') return 'legal.title'
+  if (path === '/notifications') return 'nav.notifications'
+  if (path === '/controle/profil') return 'profile.title'
+  if (path.startsWith('/controle')) return 'nav.control'
+  if (path.startsWith('/admin')) return 'nav.admin'
+  return 'notFound.title'
+}
+
 export function IzApp() {
   const { route, t, user, userLoading } = useApp()
   const path = route.split('?')[0]
+
+  useEffect(() => {
+    document.title = path === '/'
+      ? t('app.title')
+      : `${t(titleKeyFor(path))} — ${t('nav.brand')} CU/ABE`
+  }, [path, t])
 
   const render = () => {
     if (path === '/') return <HomePage />
@@ -64,6 +105,7 @@ export function IzApp() {
         : <AccessDenied message={t('access.coopsDenied')} />
     }
     if (path === '/connexion') return <LoginPage />
+    if (path === '/confidentialite') return <PrivacyPage />
 
     if (path === '/notifications') {
       if (userLoading) return <Loading />
@@ -124,14 +166,31 @@ export function IzApp() {
       return <AdminLayout>{content}</AdminLayout>
     }
 
-    return <HomePage />
+    return <NotFoundPage />
   }
 
   return (
-    <div className="iz-app">
+    <div className={`iz-app${isAppMode() ? ' iz-app--native' : ''}`}>
+      <a
+        className="iz-skip-link"
+        href="#contenu"
+        onClick={(event) => {
+          event.preventDefault()
+          document.getElementById('contenu')?.focus()
+        }}
+      >
+        {t('nav.skipContent')}
+      </a>
       <Header />
-      <main className="iz-main"><div className="iz-container-wide">{render()}</div></main>
+      <OfflineBanner />
+      <main className="iz-main" id="contenu" tabIndex={-1}>
+        <div className="iz-container-wide">
+          <ErrorBoundary key={path}>{render()}</ErrorBoundary>
+        </div>
+      </main>
       <Footer />
+      {isAppMode() && <AppTabBar />}
+      <ControllerPresence />
       <Toast />
     </div>
   )

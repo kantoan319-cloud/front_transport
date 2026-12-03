@@ -1,10 +1,13 @@
-import { useMemo, useState, type FormEvent } from 'react'
-import { Check, LocateFixed, Pencil, RefreshCw } from 'lucide-react'
-import MapCanvas, { type MapLine, type MapPoint } from '../MapCanvas'
+import { lazy, Suspense, useMemo, useState, type FormEvent } from 'react'
+import { Box, Check, LocateFixed, Pencil, Play, RefreshCw } from 'lucide-react'
+import LazyMap from './LazyMap'
+import type { MapLine, MapPoint } from '../MapCanvas'
 import { Alert, Field, Loading, Modal, PageHead, useApp, useAsync } from './components'
 import { izApi, type IZRecord } from './api'
 import { translateError } from './i18n'
 import { readTrace, type TraceData, type TracePoint } from './network-map'
+import { followRoads } from './road-route'
+import { configuration3D } from './vue3d-config'
 
 type DrawMode = 'aller' | 'retour'
 
@@ -43,6 +46,8 @@ function tracePoints(points: TracePoint[], sens: DrawMode, label: string): MapPo
   }))
 }
 
+const Vue3DScenario = lazy(() => import('./vue3d-etude-ligne'))
+
 export function AdminLines() {
   const { t, lang, notify } = useApp()
   const linesState = useAsync(() => izApi.adminLines(), [])
@@ -65,6 +70,10 @@ export function AdminLines() {
   const [editingStopId, setEditingStopId] = useState<number | null>(null)
   const [stopPickMode, setStopPickMode] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [vue3dOpen, setVue3dOpen] = useState(false)
+  const [vue3dSim, setVue3dSim] = useState(false)
+  const [routes3D, setRoutes3D] = useState<{ cle: string; aller: [number, number][]; retour: [number, number][] } | null>(null)
+  const [preparation3D, setPreparation3D] = useState(false)
 
   const stopsState = useAsync(
     () => (selectedId ? izApi.adminStops(selectedId) : Promise.resolve<IZRecord[]>([])),
@@ -78,9 +87,51 @@ export function AdminLines() {
     return groups.flat()
   }, [linesState.data])
 
-  const lines = linesState.data ?? []
+  const lines = useMemo(() => linesState.data ?? [], [linesState.data])
   const coopsList = coops.data ?? []
   const selectedLine = lines.find((line) => Number(line.id) === selectedId) ?? null
+  const trace3D = selectedLine ? readTrace(selectedLine.trace) : null
+  const positions3D: [number, number][] = (trace3D?.aller ?? []).map((point) => [point.latitude, point.longitude])
+  const positionsRetour3D: [number, number][] = (trace3D?.retour ?? []).map((point) => [point.latitude, point.longitude])
+  const arrets3D = (stopsState.data ?? [])
+    .map((stop, index) => ({
+      ordre: Number(stop.ordre) || index + 1,
+      nom: String(stop.nom ?? ''),
+      position: [Number(stop.latitude), Number(stop.longitude)] as [number, number],
+      retour: false,
+    }))
+    .filter((arret) => Number.isFinite(arret.position[0]) && Number.isFinite(arret.position[1]))
+    .sort((a, b) => a.ordre - b.ordre)
+  const canView3D = Boolean(selectedLine) && positions3D.length > 1
+  const cleTrace3D = selectedLine
+    ? `${selectedLine.id}|${positions3D.length}|${positions3D[0]?.join(',') ?? ''}|${positions3D[positions3D.length - 1]?.join(',') ?? ''}`
+    : ''
+  const routesPretes = routes3D !== null && routes3D.cle === cleTrace3D
+  const aller3D = routesPretes ? routes3D.aller : positions3D
+  const retour3D = routesPretes ? routes3D.retour : positionsRetour3D
+
+  // La vue 3D attend le tracé routier : les points enregistrés sont espacés
+  // d'un arrêt à l'autre, ce qui couperait les virages.
+  async function ouvrirVue3D(line: IZRecord, sim: boolean) {
+    const trace = readTrace(line.trace)
+    const aller: [number, number][] = trace.aller.map((point) => [point.latitude, point.longitude])
+    const retour: [number, number][] = trace.retour.map((point) => [point.latitude, point.longitude])
+    if (aller.length < 2) return
+    const cle = `${line.id}|${aller.length}|${aller[0]?.join(',') ?? ''}|${aller[aller.length - 1]?.join(',') ?? ''}`
+    setSelectedId(Number(line.id))
+    setShowAllLines(false)
+    setVue3dSim(sim)
+    if (!routes3D || routes3D.cle !== cle) {
+      setPreparation3D(true)
+      const [allerRoutier, retourRoutier] = await Promise.all([
+        followRoads(aller).catch(() => aller),
+        retour.length > 1 ? followRoads(retour).catch(() => retour) : Promise.resolve(retour),
+      ])
+      setRoutes3D({ cle, aller: allerRoutier, retour: retourRoutier })
+      setPreparation3D(false)
+    }
+    setVue3dOpen(true)
+  }
 
   const filteredLines = useMemo(() => {
     const value = search.trim().toLocaleLowerCase()
@@ -378,6 +429,7 @@ export function AdminLines() {
               </div>
               <div className="iz-line-card-actions">
                 <button className="iz-btn iz-btn-primary iz-btn-sm" onClick={() => { setSelectedId(Number(line.id)); setShowAllLines(false) }}>{t('lines.viewMap')}</button>
+                <button className="iz-btn iz-btn-outline iz-btn-sm" disabled={preparation3D || readTrace(line.trace).aller.length < 2} onClick={() => void ouvrirVue3D(line, true)}><Play size={14} aria-hidden="true" /> {t('lines.simulate')}</button>
                 <button className="iz-btn iz-btn-outline iz-btn-sm" onClick={() => openEditor(line)}>{t('lines.edit')}</button>
                 <button className="iz-btn iz-btn-outline iz-btn-sm" onClick={() => {
                   setSelectedId(Number(line.id))
@@ -404,17 +456,23 @@ export function AdminLines() {
               <button type="button" className={`iz-btn iz-btn-sm ${mapBasemap === 'plan' ? 'iz-btn-primary' : 'iz-btn-outline'}`} onClick={() => setMapBasemap('plan')}>{t('lines.plan')}</button>
               <button type="button" className={`iz-btn iz-btn-sm ${mapBasemap === 'satellite' ? 'iz-btn-primary' : 'iz-btn-outline'}`} onClick={() => setMapBasemap('satellite')}>{t('lines.satellite')}</button>
             </div>
+            <button type="button" className="iz-btn iz-btn-outline iz-btn-sm" disabled={!canView3D || preparation3D} onClick={() => { if (selectedLine) void ouvrirVue3D(selectedLine, false) }}>
+              <Box size={15} aria-hidden="true" /> {t('lines.view3d')}
+            </button>
+            <button type="button" className="iz-btn iz-btn-primary iz-btn-sm" disabled={!canView3D || preparation3D} onClick={() => { if (selectedLine) void ouvrirVue3D(selectedLine, true) }}>
+              <Play size={15} aria-hidden="true" /> {t('lines.simulate')}
+            </button>
             <button className="iz-btn iz-btn-ghost iz-btn-sm" onClick={() => { setSelectedId(null); setShowAllLines(true); setShowStops(true); setMapBasemap('plan') }}>{t('lines.reset')}</button>
           </div>
         </div>
         <div className="iz-map-layout" style={{ marginTop: 12 }}>
           <div className="iz-map-box" id="lines-map">
-            <MapCanvas
+            <LazyMap
               points={mapPoints}
               lines={mapLines}
               vehicle={null}
               follow={false}
-              terrain={false}
+              terrain
               focus={null}
               selectedKey=""
               center={mapCenter}
@@ -546,7 +604,7 @@ export function AdminLines() {
               </div>
               <div className="iz-route-editor">
                 <div className="iz-route-map">
-                  <MapCanvas
+                  <LazyMap
                     points={editorPoints}
                     lines={editorLines}
                     vehicle={null}
@@ -599,6 +657,23 @@ export function AdminLines() {
             </div>
           </form>
         </Modal>
+      )}
+      {vue3dOpen && selectedLine && canView3D && (
+        <Suspense fallback={null}>
+          <Vue3DScenario
+            titre={`${String(selectedLine.nom ?? selectedLine.code ?? '')}`}
+            resume={t('lines.lineStops', { count: Number(selectedLine.arrets ?? arrets3D.length) })}
+            positions={aller3D}
+            positionsRetour={retour3D}
+            arrets={arrets3D}
+            lieux={null}
+            couleur={String(selectedLine.couleur ?? '#098e00')}
+            configuration={configuration3D(aller3D)}
+            langue={lang === 'mg' ? 'mg' : 'fr'}
+            demarrerSimulation={vue3dSim}
+            onFermer={() => { setVue3dOpen(false); setVue3dSim(false) }}
+          />
+        </Suspense>
       )}
     </>
   )

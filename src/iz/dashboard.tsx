@@ -10,6 +10,8 @@ export interface DashLink {
   badge?: boolean
 }
 
+const ICON_TONES = ['green', 'blue', 'amber', 'violet', 'rose', 'teal', 'orange', 'indigo', 'cyan', 'lime'] as const
+
 function sansAccents(valeur: string) {
   return valeur.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 }
@@ -47,14 +49,15 @@ export function DashboardShell({
           placeholder={t('sidebar.search')}
           aria-label={t('sidebar.searchLabel')}
         />
-        {visibles.map((link) => (
+        {visibles.map((link, index) => (
           <a
             key={link.path}
             href={`#${link.path}`}
             className={route === link.path ? 'active' : ''}
+            aria-current={route === link.path ? 'page' : undefined}
             onClick={(event) => { event.preventDefault(); navigate(link.path); setMenuOuvert(false) }}
           >
-            {link.icon && <span className="iz-side-icon">{link.icon}</span>}
+            {link.icon && <span className={`iz-side-icon iz-side-icon--${ICON_TONES[index % ICON_TONES.length]}`}>{link.icon}</span>}
             {link.label}
             {link.badge && unreadNotifications > 0 && (
               <span className="iz-side-badge">{unreadNotifications > 99 ? '99+' : unreadNotifications}</span>

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hors ligne — Bus CU/ABE</title>
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center;
+      padding: 24px; background: #f4f7f5; color: #173a2e;
+      font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    .card {
+      width: min(420px, 100%); background: #fff; border-radius: 18px;
+      padding: 28px 24px; text-align: center;
+      box-shadow: 0 18px 40px -24px rgb(23 58 46 / .45);
+    }
+    .badge {
+      width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 18px;
+      display: grid; place-items: center; background: #173a2e; color: #fff;
+      font-size: 28px;
+    }
+    h1 { font-size: 1.25rem; margin: 0 0 8px; }
+    p { margin: 0 0 20px; color: #4b5f56; font-size: .95rem; }
+    a.btn {
+      display: inline-block; padding: 12px 20px; border-radius: 10px;
+      background: #173a2e; color: #fff; font-weight: 700; text-decoration: none;
+    }
+    .mg { display: block; margin-top: 14px; font-size: .85rem; color: #6b7f76; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge" aria-hidden="true">⚡</div>
+    <h1>Pas de connexion</h1>
+    <p>Impossible de charger l’application. Vérifiez votre connexion internet, puis réessayez.</p>
+    <a class="btn" href="/?app=1#/">Réessayer</a>
+    <span class="mg">Tsy misy internet. Jereo ny fifandraisanao, dia andramo indray.</span>
+  </div>
+  <script>
+    window.addEventListener('online', function () { location.replace('/?app=1#/'); });
+  </script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Bus CU/ABE</string>
+    <string name="pick_file">Choisir un fichier</string>
+    <string name="download_started">Téléchargement lancé</string>
+    <string name="download_failed">Téléchargement impossible</string>
+    <string name="external_app_missing">Aucune application pour ouvrir ce lien</string>
+</resources>

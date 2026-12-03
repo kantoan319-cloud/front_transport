@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Android
+android/local.properties
+android/.gradle
+android/.kotlin
+android/build
+android/app/build
