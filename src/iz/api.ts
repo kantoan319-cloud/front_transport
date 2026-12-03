@@ -406,7 +406,8 @@ export const izApi = {
   deleteUser: (id: number) => request<void>(`/users/${id}`, { method: 'DELETE' }),
   updateUserDetails: (id: number, data: IZRecord) =>
     send<IZRecord>(`/users/${id}/details`, 'PATCH', data),
-  agentProfile: (id: number | string) => request<IZAgentProfile>(`/users/${id}/profile`),
+  agentProfile: (id: number | string) =>
+    request<IZAgentProfile>(`/iz/control/agents/${encodeURIComponent(String(id))}/profile`),
   userPassword: (id: number) => request<IZUserPassword>(`/users/${id}/password`),
   passwordResetRequests: () => request<IZRecord[]>('/users/password-reset-requests'),
   resolvePasswordResetRequest: (id: number, data: IZRecord) =>

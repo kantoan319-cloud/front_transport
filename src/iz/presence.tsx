@@ -25,7 +25,16 @@ export function ControllerPresence() {
   const actif = user?.role === 'controleur'
 
   useEffect(() => {
-    if (!actif || typeof navigator === 'undefined' || !navigator.geolocation) return
+    // Dans l'application Android, ce signal lance un service de premier plan
+    // qui garde le suivi GPS actif lorsque l'application passe en arriere-plan.
+    const pont = (window as unknown as {
+      izNative?: { setPresence?: (actif: boolean) => void }
+    }).izNative
+    if (!actif || typeof navigator === 'undefined' || !navigator.geolocation) {
+      pont?.setPresence?.(false)
+      return
+    }
+    pont?.setPresence?.(true)
     let veille: number | null = null
     let derniere: { latitude: number; longitude: number; accuracy: number | null } | null = null
     let dernierEnvoi = 0
@@ -67,6 +76,7 @@ export function ControllerPresence() {
       if (veille !== null) navigator.geolocation.clearWatch(veille)
       window.clearInterval(battement)
       document.removeEventListener('visibilitychange', surVisibilite)
+      pont?.setPresence?.(false)
     }
   }, [actif])
 

@@ -5,4 +5,7 @@
     <string name="download_started">Téléchargement lancé</string>
     <string name="download_failed">Téléchargement impossible</string>
     <string name="external_app_missing">Aucune application pour ouvrir ce lien</string>
+    <string name="presence_channel">Présence contrôleur</string>
+    <string name="presence_title">Position partagée</string>
+    <string name="presence_text">Votre position reste visible sur la carte de l’administration.</string>
 </resources>

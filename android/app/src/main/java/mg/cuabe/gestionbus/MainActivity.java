@@ -16,6 +16,7 @@ import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
 import android.webkit.GeolocationPermissions;
+import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
@@ -45,6 +46,8 @@ public class MainActivity extends Activity {
     private String pendingDownloadAgent;
     private String pendingDownloadDisposition;
     private String pendingDownloadMime;
+    private boolean presenceDemandee;
+    private boolean arrierePlan;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -77,6 +80,7 @@ public class MainActivity extends Activity {
         webView.setWebViewClient(new AppWebViewClient());
         webView.setWebChromeClient(new AppChromeClient());
         webView.setDownloadListener(new AppDownloadListener());
+        webView.addJavascriptInterface(new PresenceBridge(), "izNative");
 
         if (savedInstanceState == null) {
             webView.loadUrl(BuildConfig.START_URL);
@@ -100,8 +104,56 @@ public class MainActivity extends Activity {
         }
     }
 
+    /* ---------------- Presence controleur en arriere-plan ---------------- */
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        arrierePlan = false;
+        // Au premier plan, la WebView envoie deja la position : le service
+        // de premier plan n'est plus necessaire.
+        arreterPresence();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        arrierePlan = true;
+        demarrerPresence();
+    }
+
+    private void demarrerPresence() {
+        if (!presenceDemandee || !arrierePlan) return;
+        Intent intent = new Intent(this, PresenceService.class);
+        if (Build.VERSION.SDK_INT >= 26) {
+            startForegroundService(intent);
+        } else {
+            startService(intent);
+        }
+    }
+
+    private void arreterPresence() {
+        stopService(new Intent(this, PresenceService.class));
+    }
+
+    /** La page signale son role : seul un controleur connecte active le service. */
+    public class PresenceBridge {
+        @JavascriptInterface
+        public void setPresence(boolean actif) {
+            runOnUiThread(() -> {
+                presenceDemandee = actif;
+                if (actif) {
+                    demarrerPresence();
+                } else {
+                    arreterPresence();
+                }
+            });
+        }
+    }
+
     @Override
     protected void onDestroy() {
+        arreterPresence();
         if (webView != null) {
             webView.destroy();
             webView = null;

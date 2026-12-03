@@ -295,6 +295,15 @@ export function NetworkMap() {
     })
   }, [agents, staff, user?.id])
 
+  // Recherche par nom : l'administration (et les contrôleurs) retrouvent un
+  // agent connecté depuis le champ de recherche de la carte.
+  const valeurRecherche = query.trim().toLocaleLowerCase()
+  const rechercheAgents = staff && valeurRecherche
+    ? onlineAgents.filter((agent) =>
+      [agent.prenom, agent.nom, agent.email]
+        .filter(Boolean).join(' ').toLocaleLowerCase().includes(valeurRecherche))
+    : []
+
   function focusMap(point: TracePoint, nextZoom: number, bearing = 0) {
     setCenter({ latitude: point.latitude, longitude: point.longitude })
     setZoom(nextZoom)
@@ -676,22 +685,44 @@ export function NetworkMap() {
             />
           </div>
           {query.trim() && (
-            <div className="iz-map-list iz-map-search-list">
-              {filteredStops.length ? filteredStops.map((stop) => (
-                <button key={stop.id} onClick={() => {
-                  setQuery(String(stop.nom ?? ''))
-                  const latitude = toNumber(stop.latitude)
-                  const longitude = toNumber(stop.longitude)
-                  if (latitude !== null && longitude !== null) {
-                    setFollow(false)
-                    focusMap({ latitude, longitude }, 16)
-                  }
-                }}>
-                  <strong>{String(stop.nom ?? '')}</strong>
-                  <span className="iz-small iz-muted" style={{ display: 'block' }}>{String(stop.cooperativeCode ?? '')}</span>
-                </button>
-              )) : <p className="iz-muted iz-small">{t('nmap.noStopFound')}</p>}
-            </div>
+            <>
+              {rechercheAgents.length > 0 && (
+                <div className="iz-map-list iz-map-search-list">
+                  {rechercheAgents.map((agent) => (
+                    <button key={`search-ctrl-${agent.id}`} onClick={() => {
+                      const latitude = toNumber(agent.latitude)
+                      const longitude = toNumber(agent.longitude)
+                      if (latitude !== null && longitude !== null) {
+                        setFollow(false)
+                        focusMap({ latitude, longitude }, 16)
+                      }
+                      setAgentOpen(Number(agent.id))
+                    }}>
+                      <strong>{agentName(agent)}</strong>
+                      <span className="iz-small iz-muted" style={{ display: 'block' }}>
+                        {t('nmap.onlineBadge')}{agent.email ? ` · ${agent.email}` : ''}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="iz-map-list iz-map-search-list">
+                {filteredStops.length ? filteredStops.map((stop) => (
+                  <button key={stop.id} onClick={() => {
+                    setQuery(String(stop.nom ?? ''))
+                    const latitude = toNumber(stop.latitude)
+                    const longitude = toNumber(stop.longitude)
+                    if (latitude !== null && longitude !== null) {
+                      setFollow(false)
+                      focusMap({ latitude, longitude }, 16)
+                    }
+                  }}>
+                    <strong>{String(stop.nom ?? '')}</strong>
+                    <span className="iz-small iz-muted" style={{ display: 'block' }}>{String(stop.cooperativeCode ?? '')}</span>
+                  </button>
+                )) : <p className="iz-muted iz-small">{t('nmap.noStopFound')}</p>}
+              </div>
+            </>
           )}
 
           <h3 className="iz-map-section-title"><Compass size={14} className="iz-inline-icon" />{t('nmap.itineraryTitle')}</h3>

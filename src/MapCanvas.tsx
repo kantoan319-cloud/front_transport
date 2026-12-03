@@ -644,6 +644,31 @@ function stopIconData(color = '#173a2e'): { data: ImageData; pixelRatio: number 
   return { data: ctx.getImageData(0, 0, size, size), pixelRatio: 2 }
 }
 
+/** Pastille « agent » des contrôleurs connectes (silhouette blanche sur fond vert). */
+function controllerIconData(): { data: ImageData; pixelRatio: number } {
+  const size = 64
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const ctx = canvas.getContext('2d')!
+  ctx.clearRect(0, 0, size, size)
+  ctx.beginPath()
+  ctx.arc(size / 2, size / 2, 24, 0, Math.PI * 2)
+  ctx.fillStyle = '#059669'
+  ctx.fill()
+  ctx.lineWidth = 5
+  ctx.strokeStyle = '#ffffff'
+  ctx.stroke()
+  ctx.fillStyle = '#ffffff'
+  ctx.beginPath()
+  ctx.arc(size / 2, 25, 8, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.beginPath()
+  ctx.arc(size / 2, 52, 15, Math.PI, Math.PI * 2)
+  ctx.fill()
+  return { data: ctx.getImageData(0, 0, size, size), pixelRatio: 2 }
+}
+
 function ensureStopIcons(map: MapLibreMap, props: MapCanvasProps) {
   for (const point of props.points) {
     if (point.kind !== 'arret') continue
@@ -666,12 +691,16 @@ function installPointLayers(map: MapLibreMap) {
     const icon = stopIconData()
     map.addImage('arret-icon', icon.data, { pixelRatio: icon.pixelRatio })
   }
+  if (!map.hasImage('controller-icon')) {
+    const icon = controllerIconData()
+    map.addImage('controller-icon', icon.data, { pixelRatio: icon.pixelRatio })
+  }
   if (!map.getLayer('points-halo')) {
     map.addLayer({
       id: 'points-halo',
       type: 'circle',
       source: 'points',
-      filter: ['!=', ['get', 'kind'], 'arret'],
+      filter: ['all', ['!=', ['get', 'kind'], 'arret'], ['!=', ['get', 'kind'], 'controller']],
       paint: {
         'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 8, 16, 22],
         'circle-color': ['get', 'color'],
@@ -685,7 +714,7 @@ function installPointLayers(map: MapLibreMap) {
       id: 'points',
       type: 'circle',
       source: 'points',
-      filter: ['!=', ['get', 'kind'], 'arret'],
+      filter: ['all', ['!=', ['get', 'kind'], 'arret'], ['!=', ['get', 'kind'], 'controller']],
       paint: {
         'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 4, 16, 8],
         'circle-color': ['get', 'color'],
@@ -705,6 +734,22 @@ function installPointLayers(map: MapLibreMap) {
         'circle-color': 'transparent',
         'circle-stroke-color': '#ffffff',
         'circle-stroke-width': 3,
+      },
+    })
+  }
+  // Controleurs connectes : pastille « agent » sur la position partagee.
+  if (!map.getLayer('points-controllers')) {
+    map.addLayer({
+      id: 'points-controllers',
+      type: 'symbol',
+      source: 'points',
+      filter: ['==', ['get', 'kind'], 'controller'],
+      layout: {
+        'icon-image': 'controller-icon',
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 10, 0.6, 16, 0.95],
+        'icon-anchor': 'center',
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
       },
     })
   }
@@ -770,7 +815,7 @@ function installPointLayers(map: MapLibreMap) {
       },
     })
   }
-  // Contrôleurs : le nom reste lisible quel que soit le zoom.
+  // Contrôleurs : le nom reste lisible quel que soit le zoom, au-dessus de la pastille.
   if (!map.getLayer('points-controllers-labels')) {
     map.addLayer({
       id: 'points-controllers-labels',
@@ -781,8 +826,8 @@ function installPointLayers(map: MapLibreMap) {
         'text-field': ['get', 'label'],
         'text-font': ['Noto Sans Regular'],
         'text-size': ['interpolate', ['linear'], ['zoom'], 10, 11, 16, 12.5],
-        'text-offset': [0, 1.4],
-        'text-anchor': 'top',
+        'text-offset': [0, -1.7],
+        'text-anchor': 'bottom',
         'text-allow-overlap': true,
         'text-optional': false,
         'text-padding': 2,
@@ -904,6 +949,16 @@ export default function MapCanvas(props: MapCanvasProps) {
           propsRef.current.onSelect(feature.properties.key)
         }
       })
+      // La pastille et son nom ouvrent le profil de l'agent.
+      const ouvrirAgent = (event: MapLayerMouseEvent) => {
+        const feature = event.features?.[0]
+        if (feature && typeof feature.properties?.key === 'string') {
+          dernierClicPoint = Date.now()
+          propsRef.current.onSelect(feature.properties.key)
+        }
+      }
+      instance.on('click', 'points-controllers', ouvrirAgent)
+      instance.on('click', 'points-controllers-labels', ouvrirAgent)
       instance.on('click', (event) => {
         if (!propsRef.current.onMapClick) return
         if (Date.now() - dernierClicPoint < 300) return
@@ -958,6 +1013,10 @@ export default function MapCanvas(props: MapCanvasProps) {
       })
       instance.on('mouseenter', 'points', () => { instance.getCanvas().style.cursor = 'pointer' })
       instance.on('mouseleave', 'points', () => { instance.getCanvas().style.cursor = '' })
+      instance.on('mouseenter', 'points-controllers', () => { instance.getCanvas().style.cursor = 'pointer' })
+      instance.on('mouseleave', 'points-controllers', () => { instance.getCanvas().style.cursor = '' })
+      instance.on('mouseenter', 'points-controllers-labels', () => { instance.getCanvas().style.cursor = 'pointer' })
+      instance.on('mouseleave', 'points-controllers-labels', () => { instance.getCanvas().style.cursor = '' })
       instance.on('moveend', () => {
         const center = instance.getCenter()
         propsRef.current.onMove({ latitude: center.lat, longitude: center.lng }, instance.getZoom())

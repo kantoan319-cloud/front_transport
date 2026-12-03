@@ -951,7 +951,7 @@ const dictionary: Record<string, Entry> = {
   'nmap.speedLabel': { fr: 'Vitesse de la simulation', mg: 'Hafainganan’ny fanoharana' },
   'nmap.followSim': { fr: 'Suivre le bus simulé', mg: 'Araho ny bus nofanoharana' },
   'nmap.satelliteNote': { fr: 'Les bâtiments 3D et l’éclairage jour/nuit sont disponibles sur le fond Plan.', mg: 'Ny trano 3D sy ny jiro andro/alina dia hita amin’ny fototra Sarintany.' },
-  'nmap.searchStop': { fr: 'Rechercher un arrêt (nom, ligne…)', mg: 'Hitady fiandrasana (anarana, tsipika…)' },
+  'nmap.searchStop': { fr: 'Rechercher un arrêt ou un contrôleur', mg: 'Hitady fiandrasana na mpanara-maso' },
   'nmap.noStopFound': { fr: 'Aucun arrêt trouvé.', mg: 'Tsy misy fiandrasana hita.' },
   'nmap.itineraryTitle': { fr: 'Itinéraire', mg: 'Lalana' },
   'nmap.departure': { fr: 'Départ', mg: 'Fiaingana' },
