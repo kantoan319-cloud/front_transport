@@ -701,7 +701,10 @@ function reglagesSurvol(longueurKm) {
     ZOOM_SURVOL_MIN,
     ZOOM_SURVOL_MAX
   );
-  return { dureeS, zoom };
+  // Zoom entier obligatoire : avec le relief, MapLibre ne retrouve l'altitude
+  // du sol que pour un zoom entier. Sur un zoom fractionnaire il la fixe à 0
+  // et la caméra passe sous le terrain (on ne voit plus que le ciel).
+  return { dureeS, zoom: Math.round(zoom) };
 }
 
 // Distance de la caméra laissée à la personne (molette, pincement, boutons).
@@ -2463,6 +2466,7 @@ function creerCarte3D(maplibre, {
   onArretAtteint = () => {},
   onGuidage = () => {},
   onPointDeVue = () => {},
+  lireVitesse = () => 1,
 }) {
   const { GPUInitializationError, Map: CarteMapLibre, Marker, NavigationControl, Popup } = maplibre;
   const teinte = couleurSure(couleur);
@@ -3346,7 +3350,7 @@ function creerCarte3D(maplibre, {
     if (suivant >= kmHalte) {
       km = kmHalte;
       derniereHalteKm = kmHalte;
-      finHalte = maintenant + DUREE_HALTE_MS / vitesseCourante.current;
+      finHalte = maintenant + DUREE_HALTE_MS / Math.max(0.1, lireVitesse());
     } else {
       km = Math.min(suivant, parcours.longueurKm);
     }
@@ -3360,7 +3364,7 @@ function creerCarte3D(maplibre, {
       // Onglet resté en arrière-plan : on repart d'où on était, sans saut.
       const dt =
         Math.min(Math.max(maintenant - dernier, 0) / 1000, 0.1) *
-        vitesseCourante.current;
+        Math.max(0.1, lireVitesse());
       if (aBord()) {
         avancerABord(dt, maintenant);
       } else {
@@ -4384,6 +4388,7 @@ const Vue3DScenario = ({
             },
           },
           onPret: () => setEtat('pret'),
+          lireVitesse: () => vitesseCourante.current,
           onErreur: type =>
             setEtat(type === 'nonSupporte' ? 'nonSupporte' : 'erreur'),
           onEtatSurvol: suivant => {

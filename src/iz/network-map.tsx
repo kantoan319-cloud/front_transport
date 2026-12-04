@@ -49,7 +49,7 @@ export function readTrace(value: unknown): TraceData {
 
 // Repli honnete quand aucune trace GPS n'est enregistree : on suit l'ordre des
 // arrets geolocalises de la ligne (les liaisons entre arrets sont estimees).
-function stopTrace(list: IZRecord[], lineId: string, direction: keyof TraceData): TracePoint[] {
+export function stopTrace(list: IZRecord[], lineId: string, direction: keyof TraceData): TracePoint[] {
   const points = list
     .filter((stop) => String(stop.lineId) === lineId)
     .sort((a, b) => (Number(a.ordre) || 0) - (Number(b.ordre) || 0) || Number(a.id) - Number(b.id))
@@ -99,9 +99,9 @@ const SIMULATION_SPEED_KMH = 30
 const ONLINE_MS = 5 * 60_000
 const POSITIONS_REFRESH_MS = 15_000
 
-type SimulationSegment = { from: TracePoint; to: TracePoint; start: number; end: number; bearing: number }
+export type SimulationSegment = { from: TracePoint; to: TracePoint; start: number; end: number; bearing: number }
 
-function simulationSegments(points: TracePoint[]): SimulationSegment[] {
+export function simulationSegments(points: TracePoint[]): SimulationSegment[] {
   const segments: SimulationSegment[] = []
   let distance = 0
   for (let index = 1; index < points.length; index += 1) {
@@ -115,7 +115,7 @@ function simulationSegments(points: TracePoint[]): SimulationSegment[] {
   return segments
 }
 
-function positionOnTrace(segments: SimulationSegment[], distance: number, headlights: boolean): MapVehiclePosition | null {
+export function positionOnTrace(segments: SimulationSegment[], distance: number, headlights: boolean): MapVehiclePosition | null {
   const segment = segments.find((item) => item.end > distance) ?? segments[segments.length - 1]
   if (!segment) return null
   const progress = Math.max(0, Math.min(1, (distance - segment.start) / (segment.end - segment.start)))
