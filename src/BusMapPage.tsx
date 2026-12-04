@@ -20,7 +20,6 @@ function messageErreur(cause: unknown, defaut: string): string {
   return cause instanceof ApiError ? cause.message : defaut
 }
 
-const VITESSE_BUS = 5.6 // metres par seconde, environ 20 km/h
 const RAYON_TERRE = 6_371_000
 
 function isNightAt(date: Date): boolean {
@@ -126,6 +125,7 @@ export default function BusMapPage({ canEdit }: Props) {
   const [autoNight, setAutoNight] = useState(true)
   const [relief, setRelief] = useState(true)
   const [simulation, setSimulation] = useState(false)
+  const [enMarche, setEnMarche] = useState(false)
   const [vitesse, setVitesse] = useState('30')
   const [vehicule, setVehicule] = useState<MapVehiclePosition | null>(null)
   const [parcouru, setParcouru] = useState(0)
@@ -134,15 +134,27 @@ export default function BusMapPage({ canEdit }: Props) {
   const [focus, setFocus] = useState<{ latitude: number; longitude: number; zoom: number; pitch: number; bearing: number; key: number } | null>(null)
   const nightRef = useRef(night)
   const capRef = useRef(0)
+  const parcouruRef = useRef(0)
 
-  const trace = useMemo<Coordonnee[]>(
+  // Tracé enregistré ou, à défaut, liaisons estimées entre les arrêts de la
+  // ligne (même repli que la page Carte).
+  const traceEnregistree = useMemo<Coordonnee[]>(
     () => (detail?.trajet?.points ?? []).map((point) => ({
       latitude: Number(point.latitude),
       longitude: Number(point.longitude),
     })),
     [detail],
   )
+  const traceEstimee = useMemo<Coordonnee[]>(
+    () => [...(detail?.arrets ?? [])]
+      .sort((a, b) => (a.ordre ?? 0) - (b.ordre ?? 0))
+      .map((arret) => ({ latitude: Number(arret.latitude), longitude: Number(arret.longitude) })),
+    [detail],
+  )
+  const trace = traceEnregistree.length > 1 ? traceEnregistree : traceEstimee
+  const traceEstimeeUtilisee = traceEnregistree.length < 2 && traceEstimee.length > 1
   const longueur = useMemo(() => longueurTrace(trace), [trace])
+  const simTerminee = parcouru > 0 && parcouru >= longueur
 
   const chargeLignes = useCallback(async () => {
     try {
@@ -198,8 +210,10 @@ export default function BusMapPage({ canEdit }: Props) {
     setSelected('')
     setMessage('')
     setSimulation(false)
+    setEnMarche(false)
     setVehicule(null)
     setParcouru(0)
+    parcouruRef.current = 0
     void chargeDetail(ligne)
   }, [ligne, chargeDetail])
 
@@ -211,22 +225,18 @@ export default function BusMapPage({ canEdit }: Props) {
     return () => window.clearInterval(minuteur)
   }, [autoNight])
 
-  // Le bus simule avance le long du tracé (boucle au bout de la ligne).
+  // Le bus simule avance le long du tracé à la vitesse choisie (km/h réels) ;
+  // il s'arrête au bout de la ligne et peut être repris, mis en pause ou rejoué.
   useEffect(() => {
-    if (!simulation || trace.length < 2 || longueur <= 0) {
-      setVehicule(null)
-      setParcouru(0)
-      return
-    }
-    let distance = 0
+    if (!simulation || !enMarche || trace.length < 2 || longueur <= 0) return
     let dernier = performance.now()
-    capRef.current = positionSurTrace(trace, 0).bearing
     const minuteur = window.setInterval(() => {
       const maintenant = performance.now()
       const delta = Math.min(0.5, (maintenant - dernier) / 1000)
       dernier = maintenant
-      distance += VITESSE_BUS * Number(vitesse) * delta
-      if (distance >= longueur) distance = 0
+      const distance = Math.min(longueur, parcouruRef.current + (Number(vitesse) / 3.6) * delta)
+      parcouruRef.current = distance
+      setParcouru(distance)
       const position = positionSurTrace(trace, distance)
       // Cap lisse : la camera tourne progressivement dans les virages.
       const ecart = ((position.bearing - capRef.current + 540) % 360) - 180
@@ -237,14 +247,27 @@ export default function BusMapPage({ canEdit }: Props) {
         bearing: capRef.current,
         headlights: nightRef.current,
       })
-      setParcouru(distance)
+      if (distance >= longueur) {
+        setEnMarche(false)
+        setMessage('Simulation terminée : la ligne est parcourue en entier.')
+      }
     }, 80)
     return () => window.clearInterval(minuteur)
-  }, [simulation, trace, longueur, vitesse])
+  }, [simulation, enMarche, trace, longueur, vitesse])
+
+  /** Place le bus au départ du tracé, à l'arrêt (prêt à démarrer ou rejouer). */
+  function placerDepart() {
+    parcouruRef.current = 0
+    setParcouru(0)
+    const depart = positionSurTrace(trace, 0)
+    capRef.current = depart.bearing
+    setVehicule({ latitude: depart.latitude, longitude: depart.longitude, bearing: depart.bearing, headlights: nightRef.current })
+    return depart
+  }
 
   function demarrerSimulation() {
     if (trace.length < 2) {
-      setError('Aucun tracé à simuler : dessinez-le ou générez-le depuis les scans.')
+      setError('Aucun tracé ni arrêt à simuler : dessinez le tracé ou ajoutez des arrêts.')
       return
     }
     setError('')
@@ -254,13 +277,36 @@ export default function BusMapPage({ canEdit }: Props) {
     setBasemap('plan')
     setRelief(true)
     setSimulation(true)
+    setEnMarche(true)
     setSuivi(true)
-    const depart = positionSurTrace(trace, 0)
-    capRef.current = depart.bearing
-    setVehicule({ latitude: depart.latitude, longitude: depart.longitude, bearing: depart.bearing, headlights: nightRef.current })
+    const depart = placerDepart()
     setFocus({ latitude: depart.latitude, longitude: depart.longitude, zoom: 18, pitch: 62, bearing: depart.bearing, key: Date.now() })
     basculerPleinEcran(true)
-    setMessage('Vue navigation : la carte suit le bus, zoom maximal et bâtiments en 3D.')
+    setMessage(
+      traceEstimeeUtilisee
+        ? 'Vue navigation : la carte suit le bus sur un tracé estimé entre les arrêts.'
+        : 'Vue navigation : la carte suit le bus, zoom maximal et bâtiments en 3D.',
+    )
+  }
+
+  /** Lecture / pause / reprise / rejouer, sans quitter la simulation. */
+  function basculerLecture() {
+    if (!simulation) return
+    if (enMarche) {
+      setEnMarche(false)
+      setMessage('Simulation en pause.')
+      return
+    }
+    if (parcouruRef.current >= longueur) placerDepart()
+    setEnMarche(true)
+    setMessage('')
+  }
+
+  function reinitialiserSimulation() {
+    if (!simulation) return
+    setEnMarche(false)
+    placerDepart()
+    setMessage('Simulation réinitialisée.')
   }
 
   function recentrer() {
@@ -286,8 +332,10 @@ export default function BusMapPage({ canEdit }: Props) {
 
   function arreterSimulation() {
     setSimulation(false)
+    setEnMarche(false)
     setVehicule(null)
     setParcouru(0)
+    parcouruRef.current = 0
     if (pleinEcran) basculerPleinEcran(false)
   }
 
@@ -540,6 +588,11 @@ export default function BusMapPage({ canEdit }: Props) {
           <button type="button" className={simulation ? 'is-active' : ''} onClick={() => (simulation ? arreterSimulation() : demarrerSimulation())}>
             {simulation ? '■ Arrêter' : '▶ Simuler'}
           </button>
+          {simulation && (
+            <button type="button" className={enMarche ? 'is-active' : ''} onClick={basculerLecture}>
+              {enMarche ? '⏸ Pause' : simTerminee ? '↻ Rejouer' : '▶ Reprendre'}
+            </button>
+          )}
           <button type="button" className={suivi && simulation ? 'is-active' : ''} onClick={() => (suivi ? setSuivi(false) : recentrer())}>⌖ Suivre</button>
           <button type="button" className={viewMode === '3d' ? 'is-active' : ''} onClick={() => setViewMode(viewMode === '3d' ? '2d' : '3d')}>3D</button>
           <button type="button" className={basemap === 'satellite' ? 'is-active' : ''} onClick={() => setBasemap(basemap === 'satellite' ? 'plan' : 'satellite')}>Satellite</button>
@@ -654,19 +707,21 @@ export default function BusMapPage({ canEdit }: Props) {
             <div className="busmap__buttons">
               <button
                 type="button"
-                className={`button ${simulation ? 'secondary danger' : 'primary'}`}
-                onClick={() => (simulation ? arreterSimulation() : demarrerSimulation())}
+                className={`button ${!simulation || (!enMarche && simTerminee) ? 'primary' : 'secondary'}`}
+                onClick={() => (simulation ? basculerLecture() : demarrerSimulation())}
                 disabled={!simulation && (trace.length < 2 || loading)}
               >
-                {simulation ? '■ Arrêter' : '▶ Simuler le bus'}
+                {!simulation ? '▶ Simuler le bus' : enMarche ? '⏸ Pause' : simTerminee ? '↻ Rejouer' : '▶ Reprendre'}
+              </button>
+              <button type="button" className="button secondary" onClick={reinitialiserSimulation} disabled={!simulation}>
+                ⟲ Réinitialiser
               </button>
               <label className="busmap__field small">
                 <span>Vitesse</span>
                 <select value={vitesse} onChange={(event) => setVitesse(event.target.value)}>
-                  <option value="1">×1 (20 km/h)</option>
-                  <option value="10">×10</option>
-                  <option value="30">×30</option>
-                  <option value="60">×60</option>
+                  {['10', '20', '30', '45', '60', '90'].map((valeur) => (
+                    <option key={valeur} value={valeur}>{valeur} km/h</option>
+                  ))}
                 </select>
               </label>
             </div>
@@ -677,19 +732,26 @@ export default function BusMapPage({ canEdit }: Props) {
             )}
             {simulation && (
               <div className="busmap__buttons">
-                <button type="button" className={`button ${suivi ? 'secondary' : 'primary'}`} onClick={() => (suivi ? setSuivi(false) : recentrer())}>
-                  {suivi ? '⌖ Suivi actif' : '⌖ Recentrer sur le bus'}
+                <label className="busmap__suivi">
+                  <input type="checkbox" checked={suivi} onChange={(event) => setSuivi(event.target.checked)} />
+                  <span>Suivre le bus</span>
+                </label>
+                <button type="button" className="button secondary danger" onClick={arreterSimulation}>
+                  ■ Arrêter
                 </button>
               </div>
             )}
             <p className="busmap__coords">
               {simulation
-                ? `${(parcouru / 1000).toFixed(2)} km / ${(longueur / 1000).toFixed(2)} km`
+                ? `${enMarche ? 'Simulation en marche' : simTerminee ? 'Simulation terminée' : parcouru > 0 ? 'Simulation en pause' : 'Prêt à démarrer'} · ${Math.round(Math.min(1, parcouru / (longueur || 1)) * 100)} % · ${(parcouru / 1000).toFixed(2)} km / ${(longueur / 1000).toFixed(2)} km`
                 : trace.length < 2
                   ? 'Aucun tracé à simuler pour cette ligne.'
                   : `Tracé de ${(longueur / 1000).toFixed(2)} km`}
             </p>
-            <p className="busmap__simulation-note">La nuit, les feux de route du bus s’allument. La simulation passe en 3D automatiquement.</p>
+            <p className="busmap__simulation-note">
+              {traceEstimeeUtilisee ? 'Tracé estimé entre les arrêts : aucun tracé GPS enregistré. ' : ''}
+              La nuit, les feux de route du bus s’allument. La simulation passe en 3D automatiquement.
+            </p>
           </div>
 
           {canEdit && (

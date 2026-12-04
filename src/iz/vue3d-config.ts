@@ -12,14 +12,16 @@ const RELIEF_3D = {
 export function configuration3D(positions: [number, number][]) {
   const relief = { ...RELIEF_3D, tiles: [...RELIEF_3D.tiles] }
   if (!positions.length) {
-    return { styleUrl: 'https://tiles.openfreemap.org/styles/liberty', terrain: relief, center: [0, 0], bounds: [[-0.01, -0.01], [0.01, 0.01]] }
+    return { styleUrl: 'https://tiles.openfreemap.org/styles/bright', terrain: relief, center: [0, 0], bounds: [[-0.01, -0.01], [0.01, 0.01]] }
   }
   const [ouest, sud, est, nord] = positions.reduce(
     ([o, s, e, n], [lat, lng]) => [Math.min(o, lng), Math.min(s, lat), Math.max(e, lng), Math.max(n, lat)],
     [Infinity, Infinity, -Infinity, -Infinity],
   )
   return {
-    styleUrl: 'https://tiles.openfreemap.org/styles/liberty',
+    // Même fond coloré que la page Carte (parcs, eau, bâti) : la vue 3D
+    // ajoute elle-même les bâtiments extrudés, absents du style bright.
+    styleUrl: 'https://tiles.openfreemap.org/styles/bright',
     terrain: relief,
     center: [(ouest + est) / 2, (sud + nord) / 2],
     bounds: [[ouest, sud], [est, nord]],

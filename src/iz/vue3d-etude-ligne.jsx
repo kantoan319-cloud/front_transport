@@ -130,7 +130,7 @@
  *
  * Format de la configuration (coordonnées en [longitude, latitude]) :
  *   {
- *     styleUrl: 'https://tiles.openfreemap.org/styles/liberty', // style MapLibre
+ *     styleUrl: 'https://tiles.openfreemap.org/styles/bright', // style MapLibre
  *     terrain: {                                               // source de relief
  *       type: 'raster-dem',
  *       tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
@@ -3573,6 +3573,37 @@ function creerCarte3D(maplibre, {
   carte.once('style.load', () => {
     styleCharge = true;
 
+    // Le fond "bright" (le même que la page Carte) ne contient pas de
+    // bâtiments extrudés : on reprend ceux du style liberty pour conserver la
+    // ville en volume. Fenêtres éclairées, ombres portées et nuit s'appuient
+    // dessus (première couche fill-extrusion du style).
+    const styleCourant = carte.getStyle();
+    if (
+      styleCourant.sources?.openmaptiles &&
+      !(styleCourant.layers || []).some(couche => couche.type === 'fill-extrusion')
+    ) {
+      const premiereEtiquette = (styleCourant.layers || []).find(
+        couche => couche.type === 'symbol'
+      );
+      carte.addLayer(
+        {
+          id: 'building-3d',
+          type: 'fill-extrusion',
+          source: 'openmaptiles',
+          'source-layer': 'building',
+          minzoom: 14,
+          filter: ['!', ['has', 'hide_3d']],
+          paint: {
+            'fill-extrusion-base': ['get', 'render_min_height'],
+            'fill-extrusion-color': 'hsl(35,8%,85%)',
+            'fill-extrusion-height': ['get', 'render_height'],
+            'fill-extrusion-opacity': 0.8,
+          },
+        },
+        premiereEtiquette?.id
+      );
+    }
+
     // Deux sources séparées, comme le recommande MapLibre : une pour le relief,
     // une pour son ombrage.
     carte.addSource('relief', configuration.terrain);
@@ -3881,7 +3912,7 @@ async function chargerConfigurationCarte3D(municipalityId, signal, urlApi = URL_
 
 // Fond de carte et relief publics et gratuits, sans clé : les mêmes que ceux
 // que renvoie l'API serviceflotte (OpenFreeMap et tuiles de relief Terrarium).
-const STYLE_PUBLIC = 'https://tiles.openfreemap.org/styles/liberty';
+const STYLE_PUBLIC = 'https://tiles.openfreemap.org/styles/bright';
 const RELIEF_PUBLIC = {
   type: 'raster-dem',
   tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
