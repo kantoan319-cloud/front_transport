@@ -7,6 +7,7 @@ import {
   Hourglass, IdCard, LayoutDashboard, LockKeyhole, Mail, Pencil, Phone, Printer, QrCode, ReceiptText,
   RefreshCw, Route, Siren, Trash2, TriangleAlert, UserRound, Users, Warehouse,
 } from 'lucide-react'
+import { IconAction } from './components'
 import { izApi } from './api'
 import type { IZAccountRole, IZCreateUser, IZRecord } from './api'
 import { mediaUrl } from './media'
@@ -352,9 +353,9 @@ export function CrudPage(props: CrudProps) {
           )}
           actions={(row) => (
             <div className="iz-flex iz-wrap" style={{ gap: 6 }}>
-              {props.onView && <button className="iz-btn iz-btn-outline iz-btn-sm" onClick={() => props.onView?.(row)}>{t('common.view')}</button>}
-              {props.update && <button className="iz-btn iz-btn-outline iz-btn-sm" onClick={() => openEdit(row)}>{t('common.edit')}</button>}
-              {props.remove && <button className="iz-btn iz-btn-danger iz-btn-sm" onClick={() => setDeleting(row)}>{t('common.delete')}</button>}
+              {props.onView && <IconAction label={t('common.view')} onClick={() => props.onView?.(row)}><Eye size={15} /></IconAction>}
+              {props.update && <IconAction label={t('common.edit')} onClick={() => openEdit(row)}><Pencil size={15} /></IconAction>}
+              {props.remove && <IconAction danger label={t('common.delete')} onClick={() => setDeleting(row)}><Trash2 size={15} /></IconAction>}
             </div>
           )}
         />
