@@ -23,6 +23,7 @@ import { ManualPage } from './manual'
 import { NotificationsPage } from './notifications'
 import { AdminControllerProfiles, ControllerProfilePage } from './profiles'
 import { ErrorBoundary } from './ErrorBoundary'
+import { AssistantWidget } from './assistant'
 import { ControllerPresence } from './presence'
 import { PrivacyPage } from './legal'
 import { isAppMode } from './appmode'
@@ -192,6 +193,7 @@ export function IzApp() {
       {isAppMode() && <AppTabBar />}
       <ControllerPresence />
       <Toast />
+      {user && <AssistantWidget />}
     </div>
   )
 }

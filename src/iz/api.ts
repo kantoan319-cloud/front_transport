@@ -456,4 +456,6 @@ export const izApi = {
     link.remove()
     setTimeout(() => URL.revokeObjectURL(url), 4000)
   },
+  assistant: (messages: { role: 'user' | 'assistant'; content: string }[]) =>
+    send<{ reply: string; provider: string }>('/iz/assistant', 'POST', { messages }),
 }
