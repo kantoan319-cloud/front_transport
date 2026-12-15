@@ -232,6 +232,46 @@ async function telechargerBlob(path: string): Promise<{ blob: Blob; nomFichier: 
   return { blob: await response.blob(), nomFichier }
 }
 
+async function assistantChat(messages: { role: 'user' | 'assistant'; content: string }[]): Promise<{ reply: string; provider: string }> {
+  const init: RequestInit = { method: 'POST', body: JSON.stringify({ messages }) }
+  let response: Response | undefined
+  let lastError: unknown
+  for (let tentative = 1; tentative <= 3; tentative++) {
+    if (tentative > 1) await pause(PAUSES_REPRISE[tentative - 2])
+    try {
+      const candidate = await envoyer(`${BASE}/iz/assistant`, init, 1)
+      if (SERVEUR_INDISPONIBLE.has(candidate.status) && tentative < 3) continue
+      response = candidate
+      break
+    } catch (error) {
+      lastError = error
+      const expire = error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError')
+      if (expire || tentative === 3) break
+    }
+  }
+  if (!response) {
+    if (lastError instanceof DOMException && (lastError.name === 'TimeoutError' || lastError.name === 'AbortError')) {
+      throw new IZApiError('Le serveur met trop de temps à répondre. Réessayez.', 0)
+    }
+    throw new IZApiError('Impossible de contacter le serveur.', 0)
+  }
+  if (SERVEUR_INDISPONIBLE.has(response.status)) {
+    throw new IZApiError('Le serveur redémarre. Réessayez dans quelques instants.', response.status)
+  }
+  if (!response.ok) {
+    let message = `Erreur ${response.status}`
+    try {
+      const body = (await response.json()) as { message?: string | string[]; error?: string }
+      const text = Array.isArray(body.message) ? body.message.join(', ') : body.message
+      message = text || body.error || message
+    } catch {
+      /* réponse non JSON */
+    }
+    throw new IZApiError(message, response.status)
+  }
+  return (await response.json()) as { reply: string; provider: string }
+}
+
 export const izApi = {
   // ---------- Authentification ----------
   me: () => request<{ user: IZUser }>('/auth/me').then((result) => result.user),
@@ -457,5 +497,5 @@ export const izApi = {
     setTimeout(() => URL.revokeObjectURL(url), 4000)
   },
   assistant: (messages: { role: 'user' | 'assistant'; content: string }[]) =>
-    send<{ reply: string; provider: string }>('/iz/assistant', 'POST', { messages }),
+    assistantChat(messages),
 }
