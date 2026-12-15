@@ -123,6 +123,9 @@ function delaiSignal(ms: number): AbortSignal | undefined {
 // ecritures ne sont jamais rejouees (risque de doublon).
 const SERVEUR_INDISPONIBLE = new Set([502, 503, 504])
 const PAUSES_REPRISE = [2000, 5000, 10000]
+// Demarrage a froid de Render (offre gratuite) : plus long que les pauses
+// classiques, pour laisser le service se reveiller avant d'abandonner.
+const PAUSES_ASSISTANT = [5000, 10000, 15000, 20000, 20000]
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -236,17 +239,18 @@ async function assistantChat(messages: { role: 'user' | 'assistant'; content: st
   const init: RequestInit = { method: 'POST', body: JSON.stringify({ messages }) }
   let response: Response | undefined
   let lastError: unknown
-  for (let tentative = 1; tentative <= 3; tentative++) {
-    if (tentative > 1) await pause(PAUSES_REPRISE[tentative - 2])
+  const tentatives = PAUSES_ASSISTANT.length + 1
+  for (let tentative = 1; tentative <= tentatives; tentative++) {
+    if (tentative > 1) await pause(PAUSES_ASSISTANT[tentative - 2])
     try {
       const candidate = await envoyer(`${BASE}/iz/assistant`, init, 1)
-      if (SERVEUR_INDISPONIBLE.has(candidate.status) && tentative < 3) continue
+      if (SERVEUR_INDISPONIBLE.has(candidate.status) && tentative < tentatives) continue
       response = candidate
       break
     } catch (error) {
       lastError = error
       const expire = error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError')
-      if (expire || tentative === 3) break
+      if (expire || tentative === tentatives) break
     }
   }
   if (!response) {

@@ -10,6 +10,7 @@ export function AssistantWidget() {
   const [input, setInput] = useState('')
   const [listening, setListening] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [waking, setWaking] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [voiceEnabled, setVoiceEnabled] = useState(true)
   const recognitionRef = useRef<any>(null)
@@ -82,7 +83,9 @@ export function AssistantWidget() {
     setMessages(next)
     setInput('')
     setBusy(true)
+    setWaking(false)
     setError(null)
+    const wakingTimer = setTimeout(() => setWaking(true), 3000)
     try {
       const result = await izApi.assistant(next)
       const reply = result.reply
@@ -92,6 +95,8 @@ export function AssistantWidget() {
       const message = e instanceof Error ? e.message : 'Erreur inconnue'
       setError(message)
     } finally {
+      clearTimeout(wakingTimer)
+      setWaking(false)
       setBusy(false)
     }
   }
@@ -211,7 +216,9 @@ export function AssistantWidget() {
           </div>
         ))}
         {busy && (
-          <div style={{ color: '#666', fontSize: 13, margin: '8px 0' }}>Assistant réfléchit…</div>
+          <div style={{ color: '#666', fontSize: 13, margin: '8px 0' }}>
+            {waking ? 'Le serveur se réveille, patientez…' : 'Assistant réfléchit…'}
+          </div>
         )}
         {error && (
           <div style={{ color: '#b00020', fontSize: 13, margin: '8px 0' }}>{error}</div>
