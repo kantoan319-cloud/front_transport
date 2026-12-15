@@ -16,6 +16,7 @@ export function AssistantWidget() {
   const recognitionRef = useRef<any>(null)
   const finalTranscriptRef = useRef('')
   const listRef = useRef<HTMLDivElement>(null)
+  const greetedRef = useRef(false)
 
   const speechSupported =
     typeof window !== 'undefined' &&
@@ -26,6 +27,14 @@ export function AssistantWidget() {
   useEffect(() => {
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight
   }, [messages, busy])
+
+  useEffect(() => {
+    if (!open || greetedRef.current) return
+    greetedRef.current = true
+    const greeting = "Bonjour, je suis l'assistant de la gestion des bus. Comment puis-je vous aider ?"
+    setMessages([{ role: 'assistant', content: greeting }])
+    speak(greeting)
+  }, [open])
 
   function speak(text: string) {
     if (!voiceEnabled || !synthSupported) return
