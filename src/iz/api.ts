@@ -244,7 +244,21 @@ async function assistantChat(messages: { role: 'user' | 'assistant'; content: st
     if (tentative > 1) await pause(PAUSES_ASSISTANT[tentative - 2])
     try {
       const candidate = await envoyer(`${BASE}/iz/assistant`, init, 1)
-      if (SERVEUR_INDISPONIBLE.has(candidate.status) && tentative < tentatives) continue
+      if (SERVEUR_INDISPONIBLE.has(candidate.status) && tentative < tentatives) {
+        // Pas de clé IA : inutile de réessayer, l'erreur est définitive.
+        if (candidate.status === 503) {
+          try {
+            const texte = await candidate.clone().text()
+            if (texte.includes('Aucune clé')) {
+              response = candidate
+              break
+            }
+          } catch {
+            /* on réessaye */
+          }
+        }
+        continue
+      }
       response = candidate
       break
     } catch (error) {
