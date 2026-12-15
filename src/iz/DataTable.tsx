@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
+import * as React from 'react'
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, MoreVertical } from 'lucide-react'
 import { useApp } from './components'
 
 export interface DataColumn<T> {
@@ -26,6 +27,7 @@ interface DataTableProps<T> {
   searchText?: (row: T) => string
   searchPlaceholder?: string
   actions?: (row: T) => ReactNode
+  actionsPosition?: 'inline' | 'dropdown'
   selection?: TableSelection<T>
   toolbar?: ReactNode
   pageSize?: number
@@ -63,11 +65,39 @@ function compareValues(a: unknown, b: unknown): number {
  * Liste de donnees commune : recherche, tri, bascule liste/mosaique,
  * pagination par 60 et selection facultative.
  */
+function ActionDropdown({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const menuRef = useRef<HTMLUListElement>(null)
+  useEffect(() => {
+    const clickOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('mousedown', clickOutside)
+    return () => document.removeEventListener('mousedown', clickOutside)
+  }, [])
+  return (
+    <div className="iz-actions-dropdown" style={{ position: 'relative' }}>
+      <button type="button" className="iz-actions-dropdown-btn" onClick={() => setOpen(!open)} aria-haspopup="true" aria-expanded={open} aria-label="Actions">
+        <MoreVertical size={18} />
+      </button>
+      <ul ref={menuRef} className={`iz-actions-dropdown-menu ${open ? 'open' : ''}`} role="menu">
+        {React.Children.toArray(children).map((child, i) => (
+          <li key={i} role="menuitem">
+            {child}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 export function DataTable<T>({
   rows, columns, rowKey, rowLabel, searchText, searchPlaceholder, actions, selection,
   toolbar, pageSize = PAGE_SIZE, initialSort = '', empty, busy, showSearch = true,
+  actionsPosition = 'inline',
+  onView,
   groupBy, groupLabel,
-}: DataTableProps<T>) {
+}: DataTableProps<T> & { onView?: (row: T) => void }) {
   const { t } = useApp()
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState(initialSort)
@@ -152,7 +182,17 @@ export function DataTable<T>({
                 {columns.map((column) => (
                   <td key={column.key ?? column.label} data-label={column.label}>{column.render(row)}</td>
                 ))}
-                {actions && <td className="iz-actions-cell" data-label={t('common.actions')}>{actions(row)}</td>}
+                {actions && (
+                  <td className="iz-actions-cell" data-label={t('common.actions')}>
+                    <div className="iz-actions-group">
+                      {actionsPosition === 'dropdown' ? (
+                        <ActionDropdown>{actions(row)}</ActionDropdown>
+                      ) : (
+                        actions(row)
+                      )}
+                    </div>
+                  </td>
+                )}
               </tr>
             )
           })}
@@ -165,11 +205,18 @@ export function DataTable<T>({
     <div className="iz-mosaic" aria-busy={busy}>
       {list.map((row) => {
         const key = rowKey(row)
+        const handleClick = () => onView?.(row)
         return (
-          <article key={key} className={`iz-mosaic-card ${selection?.isSelected(row) ? 'iz-row-selected' : ''}`}>
+          <article
+            key={key}
+            className={`iz-mosaic-card ${selection?.isSelected(row) ? 'iz-row-selected' : ''} ${onView ? 'clickable' : ''}`}
+            onClick={onView ? handleClick : undefined}
+            tabIndex={onView ? 0 : undefined}
+            onKeyDown={onView ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleClick() } } : undefined}
+          >
             {selection && (
               <label className="iz-mosaic-select">
-                <input type="checkbox" checked={selection.isSelected(row)} onChange={() => selection.toggle(row)} aria-label={t('common.selectRow', { name: rowLabel?.(row) ?? key })} />
+                <input type="checkbox" checked={selection.isSelected(row)} onChange={(e) => { e.stopPropagation(); selection.toggle(row) }} aria-label={t('common.selectRow', { name: rowLabel?.(row) ?? key })} />
                 {t('common.select')}
               </label>
             )}

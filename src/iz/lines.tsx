@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { Box, Check, LocateFixed, Pencil, Play, RefreshCw, Route } from 'lucide-react'
+import { Box, Check, LocateFixed, Pencil, Play, RefreshCw, Route, Trash2 } from 'lucide-react'
 import LazyMap from './LazyMap'
 import type { MapLine, MapPoint, MapVehiclePosition } from '../MapCanvas'
-import { Alert, Field, Loading, Modal, PageHead, useApp, useAsync } from './components'
+import { Alert, Field, IconAction, Loading, Modal, PageHead, useApp, useAsync } from './components'
 import { izApi, type IZRecord } from './api'
 import { translateError } from './i18n'
 import { positionOnTrace, readTrace, simulationSegments, stopTrace, type TraceData, type TracePoint } from './network-map'
@@ -635,12 +635,12 @@ export function AdminLines() {
                 >
                   <Route size={14} aria-hidden="true" /> {snappingId === Number(line.id) ? t('lines.snapRunning') : t('lines.snapRoads')}
                 </button>
-                <button className="iz-btn iz-btn-outline iz-btn-sm" onClick={() => openEditor(line)}>{t('lines.edit')}</button>
+                <IconAction label={t('lines.edit')} onClick={() => openEditor(line)}><Pencil size={15} /></IconAction>
                 <button className="iz-btn iz-btn-outline iz-btn-sm" onClick={() => {
                   selectLine(Number(line.id))
                   requestAnimationFrame(() => document.getElementById('stops-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
                 }}>{t('map.stops')}</button>
-                <button className="iz-btn iz-btn-ghost iz-btn-sm" disabled={busy} onClick={() => void deleteLine(line)}>{t('lines.delete')}</button>
+                <IconAction danger label={t('lines.delete')} disabled={busy} onClick={() => void deleteLine(line)}><Trash2 size={15} /></IconAction>
               </div>
             </div>
           ))}
@@ -801,8 +801,8 @@ export function AdminLines() {
                     <small> · {Number(stop.latitude).toFixed(5)}, {Number(stop.longitude).toFixed(5)} · #{Number(stop.ordre ?? 0)}</small>
                   </div>
                   <div className="iz-flex">
-                    <button className="iz-btn iz-btn-ghost iz-btn-sm" onClick={() => openStop(stop)}>{t('common.edit')}</button>
-                    <button className="iz-btn iz-btn-ghost iz-btn-sm" disabled={busy} onClick={() => void deleteStop(stop)}>×</button>
+                    <IconAction label={t('common.edit')} onClick={() => openStop(stop)}><Pencil size={15} /></IconAction>
+                    <IconAction danger label={t('common.delete')} disabled={busy} onClick={() => void deleteStop(stop)}><Trash2 size={15} /></IconAction>
                   </div>
                 </div>
               ))}

@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
+import { Eye } from 'lucide-react'
 import { izApi } from './api'
 import type { IZRecord } from './api'
 import {
-  Alert, Field, Loading, Modal, PageHead, StatusBadge, useApp, useAsync,
+  Alert, Field, IconAction, Loading, Modal, PageHead, StatusBadge, useApp, useAsync,
 } from './components'
 import { translateError, translateValue } from './i18n'
 import { DataTable } from './DataTable'
@@ -278,9 +279,7 @@ export function AdminAttestations() {
                   {t('att.unlink')}
                 </button>
               )}
-              <button className="iz-btn iz-btn-ghost iz-btn-sm" onClick={() => setDetail(row)}>
-                {t('common.details')}
-              </button>
+              <IconAction label={t('common.details')} onClick={() => setDetail(row)}><Eye size={15} /></IconAction>
             </div>
           )}
         />

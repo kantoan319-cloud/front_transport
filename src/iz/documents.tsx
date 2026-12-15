@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
 import type { ChangeEvent } from 'react'
-import { ArrowDown, ArrowLeft, ArrowUp, Bus } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, Bus, Download, Eye, Pencil, Trash2 } from 'lucide-react'
 import { izApi } from './api'
 import type { IZRecord } from './api'
 import { translateError, translateValue } from './i18n'
-import { Alert, ConfirmDialog, Field, Loading, Modal, PageHead, StatusBadge, useApp, useAsync } from './components'
+import { Alert, ConfirmDialog, Field, IconAction, Loading, Modal, PageHead, StatusBadge, useApp, useAsync } from './components'
 
 const DOCUMENT_TYPES = ['Licence', 'Patente', 'Carte grise', 'Assurance', 'Visite technique', 'Autre']
 const DOCUMENT_MIME = /^(application\/pdf|image\/(jpeg|png|webp))$/
@@ -259,10 +259,10 @@ function VehicleDocuments({ vehicle, onBack }: { vehicle: IZRecord; onBack: () =
 
   const actions = (doc: IZRecord) => (
     <div className="iz-doc-actions">
-      <button type="button" className="iz-btn iz-btn-outline iz-btn-sm" onClick={() => void viewDoc(doc)}>{t('docs.view')}</button>
-      <button type="button" className="iz-btn iz-btn-outline iz-btn-sm" onClick={() => setEditing(doc)}>{t('common.edit')}</button>
-      <button type="button" className="iz-btn iz-btn-outline iz-btn-sm" onClick={() => void download(doc)}>{t('docs.download')}</button>
-      <button type="button" className="iz-btn iz-btn-danger iz-btn-sm" onClick={() => setDeleting(doc)}>{t('common.delete')}</button>
+      <IconAction label={t('docs.view')} onClick={() => void viewDoc(doc)}><Eye size={15} /></IconAction>
+      <IconAction label={t('common.edit')} onClick={() => setEditing(doc)}><Pencil size={15} /></IconAction>
+      <IconAction label={t('docs.download')} onClick={() => void download(doc)}><Download size={15} /></IconAction>
+      <IconAction danger label={t('common.delete')} onClick={() => setDeleting(doc)}><Trash2 size={15} /></IconAction>
     </div>
   )
 

@@ -3,14 +3,14 @@ import LazyMap from './LazyMap'
 import type { MapPoint } from '../MapCanvas'
 import {
   ArrowLeft, Bell, BookOpen, Bus, Check, CircleCheck, ClipboardList, FileText, LayoutDashboard,
-  MapPin, Megaphone, Plus, Search, Smartphone, TriangleAlert, UserRound, Users, Warehouse,
+  MapPin, Megaphone, Plus, Search, Smartphone, Trash2, TriangleAlert, UserRound, Users, Warehouse,
 } from 'lucide-react'
 import { BusInformation, QrScanner, plateFromQr } from './bus'
 import type { FormEvent, ReactNode } from 'react'
 import { izApi } from './api'
 import type { IZRecord } from './api'
 import {
-  Alert, ConfirmDialog, Empty, ExportButton, Field, Loading, PageHead, StatCard, StatusBadge, useApp, useAsync,
+  Alert, ConfirmDialog, Empty, ExportButton, Field, IconAction, Loading, PageHead, StatCard, StatusBadge, useApp, useAsync,
 } from './components'
 import { DashboardShell } from './dashboard'
 import { DataTable } from './DataTable'
@@ -344,7 +344,7 @@ export function ScansPage() {
             { key: 'observation', label: t('control.observation'), sortValue: (scan) => String(scan.observation ?? ''), render: (scan) => <span className="iz-small">{scan.observation ?? '—'}</span> },
           ]}
           actions={isSuper ? (scan) => (
-            <button className="iz-btn iz-btn-danger iz-btn-sm" onClick={() => setDeleting(scan)}>{t('common.delete')}</button>
+            <IconAction danger label={t('common.delete')} onClick={() => setDeleting(scan)}><Trash2 size={15} /></IconAction>
           ) : undefined}
         />
       )}
@@ -423,11 +423,9 @@ export function InfractionsPage() {
           ]}
           actions={(item) => (
             <>
-              <button className="iz-btn iz-btn-outline iz-btn-sm" onClick={() => setStatut(Number(item.id), 'Clôturée')}>
-                {t('admin.approve')}
-              </button>
+              <IconAction label={t('admin.approve')} onClick={() => setStatut(Number(item.id), 'Clôturée')}><Check size={15} /></IconAction>
               {isSuper && (
-                <> <button className="iz-btn iz-btn-danger iz-btn-sm" onClick={() => setDeleting(item)}>{t('common.delete')}</button></>
+                <> <IconAction danger label={t('common.delete')} onClick={() => setDeleting(item)}><Trash2 size={15} /></IconAction></>
               )}
             </>
           )}
@@ -591,9 +589,9 @@ export function ControlSignalsPage() {
           actions={(signal) => (
             <>
               <button className="iz-btn iz-btn-primary iz-btn-sm" onClick={() => resolve(Number(signal.id), 'En cours')}>{t('control.process')}</button>{' '}
-              <button className="iz-btn iz-btn-outline iz-btn-sm" onClick={() => resolve(Number(signal.id), 'Résolu')} title={t('common.status')}><Check size={15} /></button>
+              <IconAction label={t('common.status')} onClick={() => resolve(Number(signal.id), 'Résolu')}><Check size={15} /></IconAction>
               {isAdmin && (
-                <> <button className="iz-btn iz-btn-danger iz-btn-sm" onClick={() => setDeleting(signal)}>{t('common.delete')}</button></>
+                <> <IconAction danger label={t('common.delete')} onClick={() => setDeleting(signal)}><Trash2 size={15} /></IconAction></>
               )}
             </>
           )}
@@ -612,7 +610,7 @@ export function ControlSignalsPage() {
                       <td>{when(scan.createdAt)}</td>
                       <td className="iz-mono">{scan.immatriculation ?? '—'}</td>
                       <td className="iz-small">{Number(scan.latitude).toFixed(5)}, {Number(scan.longitude).toFixed(5)}</td>
-                      <td>{isAdmin && <button className="iz-btn iz-btn-danger iz-btn-sm" onClick={() => setDeletingScan(scan)}>{t('common.delete')}</button>}</td>
+                      <td>{isAdmin && <IconAction danger label={t('common.delete')} onClick={() => setDeletingScan(scan)}><Trash2 size={15} /></IconAction>}</td>
                     </tr>
                   ))}
                 </tbody>

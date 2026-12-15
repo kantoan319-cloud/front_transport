@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import QRCode from 'qrcode'
 import {
-  Archive, ArrowLeft, ArrowRight, Bell, BookOpen, Briefcase, Bus, ChartColumn, CircleCheck,
+  Archive, ArrowLeft, ArrowRight, Bell, BookOpen, Briefcase, Bus, ChartColumn, Check, CircleCheck,
   ClipboardList, CreditCard, Download, Eye, FileText, FolderOpen, Handshake, Hash, History,
   Hourglass, IdCard, LayoutDashboard, LockKeyhole, Mail, Pencil, Phone, Printer, QrCode, ReceiptText,
   RefreshCw, Route, Siren, Trash2, TriangleAlert, UserRound, Users, Warehouse,
@@ -352,12 +352,14 @@ export function CrudPage(props: CrudProps) {
             </button>
           )}
           actions={(row) => (
-            <div className="iz-flex iz-wrap" style={{ gap: 6 }}>
+            <>
               {props.onView && <IconAction label={t('common.view')} onClick={() => props.onView?.(row)}><Eye size={15} /></IconAction>}
               {props.update && <IconAction label={t('common.edit')} onClick={() => openEdit(row)}><Pencil size={15} /></IconAction>}
               {props.remove && <IconAction danger label={t('common.delete')} onClick={() => setDeleting(row)}><Trash2 size={15} /></IconAction>}
-            </div>
+            </>
           )}
+          actionsPosition="dropdown"
+          onView={props.onView}
         />
       )}
       {editing && (
@@ -510,7 +512,7 @@ export function AdminVehicles() {
         </div>
       )}
       columns={[
-        { key: 'immatriculation', label: t('search.plate'), sortValue: (row) => String(row.immatriculation ?? ''), render: (row) => <><a href={`#${busPath(row)}`} onClick={(event) => { event.preventDefault(); navigate(busPath(row)) }}><strong className="iz-mono">{row.immatriculation}</strong></a><div className="iz-small iz-muted">{translateValue(lang, row.type)}</div><button className="iz-btn iz-btn-primary iz-btn-sm" style={{ marginTop: 8 }} onClick={() => navigate(busPath(row) + '&qr=1')} aria-label={t('admin.viewQrAria', { plate: String(row.immatriculation ?? '') })}>{t('admin.downloadQr')}</button></> },
+        { key: 'immatriculation', label: t('search.plate'), sortValue: (row) => String(row.immatriculation ?? ''), render: (row) => <><a href={`#${busPath(row)}`} onClick={(event) => { event.preventDefault(); navigate(busPath(row)) }}><strong className="iz-mono">{row.immatriculation}</strong></a><div className="iz-small iz-muted">{translateValue(lang, row.type)}</div><div className="iz-flex" style={{ marginTop: 8, gap: 8 }}><IconAction label={t('common.view')} onClick={() => navigate(busPath(row))}><Eye size={15} /></IconAction><IconAction label={t('admin.viewQrAria', { plate: String(row.immatriculation ?? '') })} onClick={() => navigate(busPath(row) + '&qr=1')}><QrCode size={15} /></IconAction></div></> },
         { key: 'photoUrl', label: t('bus.photoCaption'), render: (row) => row.photoUrl ? <img className="iz-thumb" src={mediaUrl(row.photoUrl, 160)} alt={t('bus.vehiclePhotoAlt', { plate: String(row.immatriculation ?? '') })} loading="lazy" decoding="async" /> : <span className="iz-small iz-muted">—</span> },
         { key: 'proprietaireNom', label: t('search.owner'), sortValue: (row) => String(row.proprietaireNom ?? ''), render: (row) => text(row.proprietaireNom) },
         { key: 'cooperativeCode', label: t('search.cooperative'), sortValue: (row) => String(row.cooperativeCode ?? ''), render: (row) => <span className="iz-chip">{row.cooperativeCode ?? '—'}</span> },
@@ -748,8 +750,8 @@ export function AdminCooperatives() {
               ]}
               actions={(bus) => (
                 <>
-                  <button className="iz-btn iz-btn-outline iz-btn-sm" onClick={() => navigate('/bus?plaque=' + encodeURIComponent(String(bus.immatriculation)))}>{t('admin.fiche')}</button>{' '}
-                  <button className="iz-btn iz-btn-danger iz-btn-sm" disabled={busBusy} onClick={() => setDeletingBus(bus)}>{t('common.delete')}</button>
+                  <IconAction label={t('admin.fiche')} onClick={() => navigate('/bus?plaque=' + encodeURIComponent(String(bus.immatriculation)))}><Eye size={15} /></IconAction>{' '}
+                  <IconAction danger label={t('common.delete')} disabled={busBusy} onClick={() => setDeletingBus(bus)}><Trash2 size={15} /></IconAction>
                 </>
               )}
             />
@@ -989,11 +991,11 @@ export function AdminPayments() {
           ]}
           actions={(payment) => (
             <>
-              <button className="iz-btn iz-btn-primary iz-btn-sm" onClick={() => void setStatut(Number(payment.id), 'Payé')}>{t('admin.approve')}</button>{' '}
-              <button className="iz-btn iz-btn-outline iz-btn-sm" title={t('admin.receiptPdfTitle')} onClick={() => void downloadReceiptA4(receiptOf(payment), undefined, lang)}>{t('admin.receiptPdf')}</button>{' '}
-              <button className="iz-btn iz-btn-outline iz-btn-sm" title={t('admin.printReceiptTitle')} onClick={() => void printReceipt(receiptOf(payment), lang)}>{t('admin.printReceipt')}</button>
+              <IconAction primary label={t('admin.approve')} onClick={() => void setStatut(Number(payment.id), 'Payé')}><Check size={15} /></IconAction>{' '}
+              <IconAction label={t('admin.receiptPdfTitle')} onClick={() => void downloadReceiptA4(receiptOf(payment), undefined, lang)}><FileText size={15} /></IconAction>{' '}
+              <IconAction label={t('admin.printReceiptTitle')} onClick={() => void printReceipt(receiptOf(payment), lang)}><Printer size={15} /></IconAction>
               {isSuper && (
-                <> <button className="iz-btn iz-btn-danger iz-btn-sm" onClick={() => setDeleting(payment)}>{t('common.delete')}</button></>
+                <> <IconAction danger label={t('common.delete')} onClick={() => setDeleting(payment)}><Trash2 size={15} /></IconAction></>
               )}
             </>
           )}
@@ -1205,7 +1207,7 @@ export function AdminPaymentsRegister() {
               { key: 'statut', label: t('common.status'), sortValue: (payment) => String(payment.statut ?? ''), render: (payment) => <StatusBadge status={payment.statut} /> },
             ]}
             actions={isSuper ? (payment) => (
-              <button className="iz-btn iz-btn-danger iz-btn-sm" onClick={() => setDeleting(payment)}>{t('common.delete')}</button>
+              <IconAction danger label={t('common.delete')} onClick={() => setDeleting(payment)}><Trash2 size={15} /></IconAction>
             ) : undefined}
           />
         )}
@@ -1449,10 +1451,10 @@ export function AdminRequests() {
           ]}
           actions={(request) => (
             <>
-              <button className="iz-btn iz-btn-primary iz-btn-sm" onClick={() => decide(Number(request.id), 'Acceptée')}>{t('admin.approve')}</button>{' '}
+              <IconAction primary label={t('admin.approve')} onClick={() => decide(Number(request.id), 'Acceptée')}><Check size={15} /></IconAction>{' '}
               <button className="iz-btn iz-btn-danger iz-btn-sm" onClick={() => decide(Number(request.id), 'Rejetée')}>{t('admin.reject')}</button>
               {isSuper && (
-                <> <button className="iz-btn iz-btn-danger iz-btn-sm" onClick={() => setDeleting(request)}>{t('common.delete')}</button></>
+                <> <IconAction danger label={t('common.delete')} onClick={() => setDeleting(request)}><Trash2 size={15} /></IconAction></>
               )}
             </>
           )}

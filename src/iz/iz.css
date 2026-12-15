@@ -80,7 +80,7 @@ p { margin: 0; }
 
 .iz-app { min-height: 100vh; display: flex; flex-direction: column; }
 .iz-container { width: min(1180px, 100% - 32px); margin: 0 auto; }
-.iz-container-wide { width: min(1440px, 100% - 32px); margin: 0 auto; }
+.iz-container-wide { width: min(1720px, 100% - 32px); margin: 0 auto; }
 .iz-main { flex: 1; padding: 28px 0 60px; }
 .iz-section { margin-bottom: 32px; }
 .iz-section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
@@ -245,15 +245,101 @@ html[data-theme='dark'] .iz-badge-blue { color: #93b8ff; }
   text-align: left; font-size: .7rem; text-transform: uppercase; letter-spacing: .07em;
   color: rgb(var(--tx-gray-500)); font-weight: 750; padding: 12px 12px;
   background: rgb(var(--bg-gray-50)); border-bottom: 1px solid rgb(var(--bd-gray-200));
-  white-space: normal; overflow-wrap: anywhere;
+  white-space: normal; overflow-wrap: break-word; word-break: normal;
 }
 .iz-table td {
   padding: 10px 12px; border-bottom: 1px solid rgb(var(--bd-gray-200));
-  vertical-align: middle; white-space: normal; overflow-wrap: anywhere;
+  vertical-align: middle; white-space: normal; overflow-wrap: break-word;
 }
 .iz-table tr:last-child td { border-bottom: none; }
 .iz-table tbody tr:hover { background: rgb(var(--bg-gray-50)); }
 .iz-table .iz-nowrap { white-space: normal; }
+/* Les actions d’une ligne restent alignées horizontalement, jamais empilées. */
+.iz-actions-group {
+  display: flex; align-items: center; justify-content: flex-end;
+  flex-wrap: nowrap; gap: 8px; margin-left: auto; white-space: nowrap;
+}
+.iz-actions-group > * { flex: none; }
+
+/* ---------- Menu 3 points pour actions ---------- */
+.iz-actions-dropdown {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-left: auto;
+}
+
+.iz-actions-dropdown-btn {
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgb(var(--bd-gray-200));
+  border-radius: 9px;
+  background: rgb(var(--surface));
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: rgb(var(--tx-gray-600));
+  transition: border-color .15s, background .15s, color .15s;
+}
+
+.iz-actions-dropdown-btn:hover {
+  color: rgb(var(--tx-vert));
+  border-color: rgb(var(--tx-vert) / .5);
+  background: rgb(var(--tx-vert) / .08);
+}
+
+.iz-actions-dropdown-btn:focus-visible {
+  outline: 2px solid rgb(var(--tx-vert));
+  outline-offset: 2px;
+}
+
+.iz-actions-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 4px;
+  min-width: 140px;
+  margin: 0;
+  padding: 6px 0;
+  background: rgb(var(--surface));
+  border: 1px solid rgb(var(--bd-gray-200));
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  z-index: 100;
+  list-style: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(4px);
+  transition: opacity .15s, visibility .15s, transform .15s;
+}
+
+.iz-actions-dropdown-menu.open {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.iz-actions-dropdown-menu li {
+  padding: 6px 12px;
+  cursor: pointer;
+  color: rgb(var(--tx-gray-800));
+  font-size: .75rem;
+}
+
+.iz-actions-dropdown-menu li:hover {
+  background: rgb(var(--bg-gray-100));
+}
+
+.iz-actions-dropdown-menu li:active {
+  background: rgb(var(--tx-vert) / 0.1);
+}
+
+html[data-theme='dark'] .iz-actions-dropdown-menu {
+  background: rgb(var(--surface));
+  border-color: rgb(var(--bd-gray-200) / 0.5);
+  box-shadow: var(--shadow-sm);
+}
 
 /* Petits écrans : chaque ligne devient une fiche lisible sans défilement
    horizontal. Les libellés viennent de data-label (DataTable). */
@@ -544,6 +630,24 @@ html[data-theme='dark'] .iz-badge-orange { color: #fbbf24; }
 .iz-icon-btn:hover { color: rgb(var(--tx-vert)); border-color: rgb(var(--tx-vert) / .5); background: rgb(var(--tx-vert) / .08); }
 .iz-icon-btn.iz-icon-btn-danger:hover { color: rgb(var(--tx-rouge)); border-color: rgb(var(--tx-rouge) / .45); background: rgb(var(--tx-rouge) / .08); }
 .iz-icon-btn:disabled { opacity: .5; cursor: not-allowed; }
+.iz-icon-btn.iz-icon-btn-primary {
+  background: rgb(var(--tx-vert)); border-color: rgb(var(--tx-vert)); color: #fff;
+  box-shadow: 0 6px 16px -8px rgb(var(--tx-vert) / .9);
+}
+.iz-icon-btn.iz-icon-btn-primary:hover {
+  background: rgb(var(--tx-vertFonce)); border-color: rgb(var(--tx-vertFonce)); color: #fff;
+}
+.iz-tooltip {
+  position: fixed; z-index: 3000; pointer-events: none; white-space: nowrap;
+  transform: translate(-50%, calc(-100% - 6px));
+  background: rgb(var(--surface)); color: rgb(var(--tx-black));
+  border: 1px solid rgb(var(--bd-gray-200));
+  font-size: .72rem; font-weight: 700; letter-spacing: .01em;
+  padding: 4px 8px; border-radius: 6px;
+  box-shadow: 0 10px 24px -12px rgb(0 0 0 / .55);
+  animation: iz-tip-in .12s ease;
+}
+@keyframes iz-tip-in { from { opacity: 0; transform: translate(-50%, calc(-100% - 2px)); } }
 .iz-user-card-meta { list-style: none; margin: 0; padding: 10px 0 0; border-top: 1px solid rgb(var(--bd-gray-200)); display: grid; gap: 7px; }
 .iz-user-card-meta li { display: flex; align-items: center; gap: 8px; font-size: .82rem; min-width: 0; }
 .iz-user-card-meta li > svg { flex: none; color: rgb(var(--tx-gray-500)); }
@@ -847,6 +951,62 @@ html[data-theme='dark'] .iz-offline { background: rgb(245 158 11 / .2); color: r
 .iz-report-table td { padding: 6px 8px; border-bottom: 1px solid rgb(var(--bd-gray-200)); font-size: .82rem; text-align: left; overflow-wrap: anywhere; }
 .iz-report-table th { font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: rgb(var(--tx-gray-500)); }
 .iz-report-num { text-align: right; white-space: nowrap; }
+
+/* ---------- Animations ---------- */
+/* Élastique (spring) sur les boutons */
+@keyframes iz-bounce {
+  0%   { transform: scale(1); }
+  30%  { transform: scale(1.06); }
+  50%  { transform: scale(0.96); }
+  70%  { transform: scale(1.02); }
+  100% { transform: scale(1); }
+}
+
+.iz-btn:not(:disabled):hover {
+  animation: iz-bounce 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.iz-icon-btn:not(:disabled):hover {
+  animation: iz-bounce 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.iz-tabbar a:not(.active):hover,
+.iz-nav a:not(.active):hover,
+.iz-sidebar a:not(.active):hover,
+.iz-sidebar button:not(.active):hover,
+.iz-user-tile:hover,
+.iz-mosaic-card:hover,
+.iz-fourriere-card:hover,
+.iz-doc-card:hover,
+.iz-card-hover:hover {
+  animation: iz-bounce 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Transitions de page (fade + slide) */
+.iz-page-enter {
+  opacity: 0;
+  transform: translateY(12px);
+  animation: iz-page-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.iz-page-exit {
+  animation: iz-page-out 0.2s ease forwards;
+}
+
+@keyframes iz-page-in {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes iz-page-out {
+  to { opacity: 0; transform: translateY(-8px); }
+}
+
+/* Appliquer aux sections principales */
+.iz-main > *,
+.iz-dashboard-main > *,
+.iz-page-head + * {
+  animation: iz-page-in 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

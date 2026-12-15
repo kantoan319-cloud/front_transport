@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
-import { Plus } from 'lucide-react'
+import { Download, Plus, Trash2 } from 'lucide-react'
 import VehicleQrDialog from '../VehicleQrDialog'
 import { photoUrl } from '../api'
 import { izApi } from './api'
 import type { IZRecord } from './api'
 import { formatDate, translateError, translateValue } from './i18n'
 import { mediaUrl } from './media'
-import { Alert, ConfirmDialog, ExportButton, Field, Loading, Modal, PageHead, StatusBadge, geolocate, useApp, useAsync } from './components'
+import { Alert, ConfirmDialog, ExportButton, Field, IconAction, Loading, Modal, PageHead, StatusBadge, geolocate, useApp, useAsync } from './components'
 import { attestationState } from './attestation-utils'
 import { photoDataUrl } from './photo'
 import { AgentIdentityButton, AgentProfileDialog } from './profiles'
@@ -442,8 +442,8 @@ function DocumentItem({ doc, canManage, onDownload, onSave, onDelete }: {
         {doc.taille ? ` — ${formatFileSize(Number(doc.taille))}` : ''}
       </div>
       <div className="iz-flex iz-wrap" style={{ marginTop: 10, gap: 6 }}>
-        <button className="iz-btn iz-btn-outline iz-btn-sm" onClick={onDownload}>{t('bus.docDownload')}</button>
-        {canManage && <button className="iz-btn iz-btn-danger iz-btn-sm" onClick={onDelete}>{t('common.delete')}</button>}
+        <IconAction label={t('bus.docDownload')} onClick={onDownload}><Download size={15} /></IconAction>
+        {canManage && <IconAction danger label={t('common.delete')} onClick={onDelete}><Trash2 size={15} /></IconAction>}
       </div>
       {canManage && (
         <div className="iz-flex iz-wrap" style={{ marginTop: 8, gap: 6 }}>
@@ -708,7 +708,7 @@ export function ImpoundsPage() {
                   {isSuper && (
                     <div className="iz-fourriere-actions">
                       <button className="iz-btn iz-btn-outline iz-btn-sm" disabled={busyReset} onClick={() => setResetting(row)}>{t('impound.reset')}</button>
-                      <button className="iz-btn iz-btn-danger iz-btn-sm" onClick={() => setDeleting(row)}>{t('common.delete')}</button>
+                      <IconAction danger label={t('common.delete')} onClick={() => setDeleting(row)}><Trash2 size={15} /></IconAction>
                     </div>
                   )}
                 </article>

@@ -443,10 +443,10 @@ function PasswordDialog({ onClose }: { onClose: () => void }) {
 /* Shared UI                                                           */
 /* ------------------------------------------------------------------ */
 
-export function PageHead({ title, subtitle, action, onBack, onRefresh, align = 'start' }: { title: string; subtitle?: string; action?: ReactNode; onBack?: () => void; onRefresh?: () => void; align?: 'start' | 'end' }) {
+export function PageHead({ title, subtitle, action, onBack, onRefresh, align = 'start', center = false }: { title: string; subtitle?: string; action?: ReactNode; onBack?: () => void; onRefresh?: () => void; align?: 'start' | 'end'; center?: boolean }) {
   const { t } = useApp()
   return (
-    <div className={`iz-page-head${align === 'end' ? ' iz-page-head-end' : ''}`}>
+    <div className={`iz-page-head${align === 'end' ? ' iz-page-head-end' : ''}${center ? ' iz-page-head--center' : ''}`}>
       <div>
         <div className="iz-flex iz-gap-2">
           {(onBack || history.length > 1) && (
@@ -774,6 +774,22 @@ export function AppTabBar() {
       })}
     </nav>
   )
+}
+
+export function OfflineBanner() {
+  const { t } = useApp()
+  const [offline, setOffline] = useState(() => typeof navigator !== 'undefined' && !navigator.onLine)
+  useEffect(() => {
+    const update = () => setOffline(!navigator.onLine)
+    window.addEventListener('online', update)
+    window.addEventListener('offline', update)
+    return () => {
+      window.removeEventListener('online', update)
+      window.removeEventListener('offline', update)
+    }
+  }, [])
+  if (!offline) return null
+  return <div className="iz-offline" role="status">{t('app.offline')}</div>
 }
 
 /* ------------------------------------------------------------------ */
