@@ -18,7 +18,7 @@ import {
 import { DataTable } from './DataTable'
 import type { DataColumn, TableSelection } from './DataTable'
 import { DashboardShell } from './dashboard'
-import { downloadQrSheetPdf, downloadReceiptA4, downloadRegisterPdf, printReceipt, printRegisterPdf } from '../documentPdf'
+import { downloadQrSheetPdf, downloadReceiptA4, downloadRegisterPdf, downloadReportPdf, printReceipt, printRegisterPdf } from '../documentPdf'
 import type { RegisterPayload } from '../documentPdf'
 import { photoDataUrl } from './photo'
 import { CredentialsBadgesDialog } from './badges'
@@ -2097,6 +2097,11 @@ export function AdminReports() {
   const { t, lang, notify } = useApp()
   const { data, loading, error, reload } = useAsync(() => izApi.adminReports(), [])
   const [busy, setBusy] = useState<number | null>(null)
+  const [sending, setSending] = useState(false)
+  const [pdfBusy, setPdfBusy] = useState<number | null>(null)
+  const [sujet, setSujet] = useState('')
+  const [contenu, setContenu] = useState('')
+
   const markRead = async (row: IZRecord) => {
     setBusy(Number(row.id))
     try {
@@ -2109,9 +2114,89 @@ export function AdminReports() {
       setBusy(null)
     }
   }
+
+  const sendReport = async (event: FormEvent) => {
+    event.preventDefault()
+    if (sending) return
+    setSending(true)
+    try {
+      await izApi.createAdminReport({ sujet: sujet.trim(), contenu: contenu.trim() })
+      setSujet('')
+      setContenu('')
+      await reload()
+      notify(t('report.sent'), 'success')
+    } catch (reason) {
+      notify(translateError(lang, reason, 'report.failed'), 'error')
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const viewPdf = async (row: IZRecord) => {
+    setPdfBusy(Number(row.id))
+    try {
+      await downloadReportPdf({
+        filename: `Rapport_${row.id}.pdf`,
+        title: t('report.received'),
+        author: String(row.auteurNom ?? ''),
+        date: row.createdAt ? when(row.createdAt) : undefined,
+        subject: String(row.sujet ?? ''),
+        content: String(row.contenu ?? ''),
+      })
+    } catch (reason) {
+      notify(translateError(lang, reason, 'common.error'), 'error')
+    } finally {
+      setPdfBusy(null)
+    }
+  }
+
+  const printOwn = () => {
+    const win = window.open('', '_blank')
+    if (!win) {
+      notify(t('common.error'), 'error')
+      return
+    }
+    win.document.write(`<!DOCTYPE html><html><head><title>${t('report.received')}</title></head><body><h1>${t('report.received')}</h1><p><b>${t('report.subject')} :</b> ${sujet}</p><p>${contenu.replace(/\n/g, '<br/>')}</p><script>window.print()</script></body></html>`)
+    win.document.close()
+  }
+
+  const downloadOwn = async () => {
+    if (sujet.trim().length < 3 || contenu.trim().length < 10) return
+    try {
+      await downloadReportPdf({
+        filename: 'Rapport_admin.pdf',
+        title: t('report.received'),
+        author: '',
+        subject: sujet.trim(),
+        content: contenu.trim(),
+      })
+    } catch (reason) {
+      notify(translateError(lang, reason, 'common.error'), 'error')
+    }
+  }
+
   return (
     <>
       <PageHead title={t('report.received')} subtitle={t('report.receivedSubtitle')} />
+      <form className="iz-card iz-form-grid" onSubmit={sendReport} style={{ marginBottom: 16 }}>
+        <Field label={t('report.subject')} full>
+          <input className="iz-input" required minLength={3} maxLength={160} value={sujet} onChange={(event) => setSujet(event.target.value)} />
+        </Field>
+        <Field label={t('report.content')} full>
+          <textarea className="iz-textarea" required minLength={10} maxLength={4000} value={contenu} onChange={(event) => setContenu(event.target.value)} />
+        </Field>
+        <div className="iz-flex iz-wrap" style={{ gap: 8 }}>
+          <button type="submit" className="iz-btn iz-btn-primary" disabled={sending || sujet.trim().length < 3 || contenu.trim().length < 10}>
+            {sending ? t('common.saving') : t('report.send')}
+          </button>
+          <button type="button" className="iz-btn iz-btn-outline iz-btn-sm" disabled={sujet.trim().length < 3 || contenu.trim().length < 10} onClick={() => void downloadOwn()}>
+            <Download size={15} /> {t('admin.generatePdf')}
+          </button>
+          <button type="button" className="iz-btn iz-btn-outline iz-btn-sm" disabled={sujet.trim().length < 3 || contenu.trim().length < 10} onClick={printOwn}>
+            {t('admin.printRegister')}
+          </button>
+        </div>
+      </form>
       {loading ? <Loading /> : error ? <Alert type="error">{error}</Alert> : (
         <DataTable
           rows={data ?? []}
@@ -2127,15 +2212,38 @@ export function AdminReports() {
             { key: 'contenu', label: t('report.content'), render: (row) => <span className="iz-small">{row.contenu}</span> },
             { key: 'lu', label: t('common.status'), render: (row) => <span className={row.lu ? 'iz-badge iz-badge-green' : 'iz-badge iz-badge-amber'}><span className="iz-dot" />{t(row.lu ? 'report.read' : 'report.pending')}</span> },
           ]}
-          actions={(row) => (row.lu ? null : (
-            <button
-              className="iz-btn iz-btn-outline iz-btn-sm"
-              disabled={busy === Number(row.id)}
-              onClick={() => void markRead(row)}
-            >
-              {t('report.markRead')}
-            </button>
-          ))}
+          actions={(row) => (
+            <div className="iz-flex iz-wrap" style={{ gap: 6 }}>
+              <button
+                className="iz-btn iz-btn-outline iz-btn-sm"
+                disabled={pdfBusy === Number(row.id)}
+                onClick={() => void viewPdf(row)}
+              >
+                {pdfBusy === Number(row.id) ? t('admin.generating') : 'PDF'}
+              </button>
+              <button
+                className="iz-btn iz-btn-outline iz-btn-sm"
+                disabled={pdfBusy === Number(row.id)}
+                onClick={() => {
+                  const win = window.open('', '_blank')
+                  if (!win) return
+                  win.document.write(`<!DOCTYPE html><html><head><title>Rapport</title></head><body><h1>${row.sujet}</h1><p>${String(row.contenu ?? '').replace(/\n/g, '<br/>')}</p><script>window.print()</script></body></html>`)
+                  win.document.close()
+                }}
+              >
+                {t('admin.printRegister')}
+              </button>
+              {row.lu ? null : (
+                <button
+                  className="iz-btn iz-btn-outline iz-btn-sm"
+                  disabled={busy === Number(row.id)}
+                  onClick={() => void markRead(row)}
+                >
+                  {t('report.markRead')}
+                </button>
+              )}
+            </div>
+          )}
         />
       )}
     </>

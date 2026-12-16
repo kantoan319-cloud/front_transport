@@ -237,6 +237,14 @@ export function communeLogo(): Promise<string | null> {
   return communeLogoPromise
 }
 
+let communeLogoColorPromise: Promise<string | null> | null = null
+
+/** Logo couleur de la Commune Urbaine d'Antsirabe pour les rapports PDF. */
+export function communeLogoColor(): Promise<string | null> {
+  communeLogoColorPromise ??= imageToDataUrl('/brand/logo-commune.png')
+  return communeLogoColorPromise
+}
+
 
 
 export async function downloadReceiptPdf(options: {
@@ -989,6 +997,93 @@ export async function downloadCredentialBadgesPdf(
     doc.setTextColor(...MUTED)
     doc.text(labels.confidential, x + cellWidth - 3.5, y + cellHeight - 3.2, { align: 'right' })
   })
+
+  doc.save(filename)
+}
+
+export async function downloadReportPdf(options: {
+  filename: string
+  title: string
+  author?: string
+  date?: string
+  subject: string
+  content: string
+  logo?: string | null
+}): Promise<void> {
+  const { filename, title, author, date, subject, content, logo } = options
+  const JsPdf = await loadJsPdf()
+  const doc = new JsPdf({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true })
+  const pageWidth = doc.internal.pageSize.getWidth()
+  const pageHeight = doc.internal.pageSize.getHeight()
+  const margin = 14
+  const contentWidth = pageWidth - margin * 2
+
+  const logoData = logo ?? (await communeLogoColor())
+  if (logoData) {
+    try {
+      const logoWidth = 28
+      doc.addImage(logoData, 'PNG', pageWidth - margin - logoWidth, 10, logoWidth, logoWidth * (150 / 560))
+    } catch {
+      // Le logo est optionnel.
+    }
+  }
+
+  doc.setTextColor(...GREEN)
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(17)
+  doc.text(title, margin, 18)
+
+  let y = 26
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(9.5)
+  doc.setTextColor(...MUTED)
+  if (author) {
+    doc.text(`Auteur : ${author}`, margin, y)
+    y += 5
+  }
+  if (date) {
+    doc.text(`Date : ${date}`, margin, y)
+    y += 5
+  }
+
+  doc.setDrawColor(...LINE)
+  doc.line(margin, y + 1, pageWidth - margin, y + 1)
+  y += 8
+
+  doc.setTextColor(...GOLD)
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(11)
+  doc.text('Sujet', margin, y)
+  y += 5
+  doc.setTextColor(23, 35, 29)
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(10.5)
+  const subjectLines = doc.splitTextToSize(subject, contentWidth)
+  doc.text(subjectLines, margin, y)
+  y += subjectLines.length * 5 + 6
+
+  doc.setTextColor(...GOLD)
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(11)
+  doc.text('Contenu', margin, y)
+  y += 5
+  doc.setTextColor(36, 48, 41)
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(10)
+  const contentLines = doc.splitTextToSize(content, contentWidth)
+  for (const line of contentLines) {
+    if (y > pageHeight - 20) {
+      doc.addPage()
+      y = 18
+    }
+    doc.text(line, margin, y)
+    y += 5
+  }
+
+  doc.setFontSize(7.6)
+  doc.setTextColor(...MUTED)
+  doc.text(`Antsirabe · généré le ${new Date().toLocaleString('fr-FR')}`, margin, pageHeight - 9)
+  doc.text('Page 1', pageWidth - margin, pageHeight - 9, { align: 'right' })
 
   doc.save(filename)
 }
