@@ -151,7 +151,7 @@ export function buildAttestationHtml(
       .b14 { font-weight: 700; font-size: 14pt; }
       .b16 { font-weight: 700; font-size: 16pt; }
       .b18 { font-weight: 700; font-size: 18pt; }
-      .att-blank { display: inline-block; border-bottom: 1px solid #000; line-height: 1.1; }
+      .att-blank { display: inline-block; line-height: 1.1; }
       @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
     </style></head><body><div class="att-sheet">
       <div class="att-photo">${photo ? `<img src="${escapeHtml(photo)}" alt="Photo du titulaire">` : ''}</div>
@@ -259,11 +259,6 @@ function drawParagraph(
       lineHasContent = false
     }
     doc.text(token.text, cursorX, cursorY)
-    if (token.underline) {
-      doc.setDrawColor(0)
-      doc.setLineWidth(0.2)
-      doc.line(cursorX, cursorY + 1, cursorX + width, cursorY + 1)
-    }
     cursorX += width
     lineHasContent = true
   }
@@ -273,7 +268,7 @@ function drawParagraph(
 const PDF_BLANK = '....................'
 const label = (text: string): PdfRun => ({ text })
 const value = (text: string, size?: number): PdfRun =>
-  ({ text: text || PDF_BLANK, bold: Boolean(text), underline: true, size })
+  ({ text: text || PDF_BLANK, bold: Boolean(text), underline: false, size })
 const bold = (text: string, size?: number): PdfRun => ({ text, bold: true, size })
 
 function slug(value: string): string {
@@ -336,7 +331,10 @@ export async function downloadAttestationDocument(
   doc.text('Fitiavana – Tanindrazana – Fandrosoana', center, y, { align: 'center' })
   y += 3.6
   doc.text('*************', center, y, { align: 'center' })
-  const sectionTop = y + 3.6
+  doc.setDrawColor(112, 173, 71)
+  doc.setLineWidth(0.4)
+  doc.line(15, y + 1.5, 195, y + 1.5)
+  const sectionTop = y + 4.6
 
   // Colonne gauche (65 mm) : ministère, logo, commune, numéro.
   let ly = sectionTop + 2.6
@@ -553,6 +551,12 @@ export async function downloadAttestationDocument(
   doc.setLineDashPattern([0.6, 0.9], 0)
   doc.line(dottedStart, signY + 1.1, 180, signY + 1.1)
   doc.setLineDashPattern([], 0)
+
+  doc.setFont('times', 'italic')
+  doc.setFontSize(8)
+  doc.setTextColor(120, 120, 120)
+  doc.text('Attestation provisoire — Service Transport Urbaine, Commune Urbaine d’Antsirabe', center, 288, { align: 'center' })
+  doc.setTextColor(0, 0, 0)
 
   const base = `attestation-${type}-${slug(data.nom) || 'titulaire'}${data.prenoms ? `-${slug(data.prenoms)}` : ''}`
   doc.save(`${base || `attestation-${type}`}.pdf`)
