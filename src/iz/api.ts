@@ -294,6 +294,7 @@ export const izApi = {
   // ---------- Authentification ----------
   me: () => request<{ user: IZUser }>('/auth/me').then((result) => result.user),
   profile: () => request<IZUser>('/auth/profile'),
+  weather: () => request<any>('/weather'),
   updateProfile: (data: IZAgentProfile) => send<IZUser>('/auth/profile', 'PATCH', data),
   login: (email: string, password: string) =>
     send<{ user: IZUser }>('/auth/login', 'POST', { email, password }).then((result) => result.user),

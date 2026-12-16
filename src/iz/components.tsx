@@ -201,6 +201,15 @@ const publicLinks = [
 export function Header() {
   const { t, theme, toggleTheme, lang, setLang, user, navigate, route } = useApp()
   const [passwordOpen, setPasswordOpen] = useState(false)
+  const [now, setNow] = useState(new Date())
+  const [weather, setWeather] = useState<any>(null)
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+  useEffect(() => {
+    izApi.weather().then(setWeather).catch(() => undefined)
+  }, [])
   const [fontOpen, setFontOpen] = useState(false)
   const isDashboard = route.startsWith('/controle') || route.startsWith('/admin')
   const isAdmin = user?.role === 'admin' || user?.role === 'superadmin'
@@ -246,6 +255,10 @@ export function Header() {
           ))}
         </nav>
         <div className="iz-header-actions">
+          <span style={{ fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 6, opacity: 0.85 }}>
+            {now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+            {weather ? ` · ${Math.round(weather.temperature)}°C` : ''}
+          </span>
           {user && <NotificationsBell />}
           <button
             className="iz-icon-btn"
