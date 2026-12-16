@@ -1053,7 +1053,7 @@ html[data-theme='dark'] .iz-offline { background: rgb(245 158 11 / .2); color: r
 }
 
 .iz-admin-dash-bg {
-  background: linear-gradient(rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.82)), url('/brand/admin-bg.jpg') center / cover no-repeat;
+  background: linear-gradient(135deg, #e0f2fe 0%, #bfdbfe 40%, #93c5fd 100%);
   border-radius: 12px;
   padding: 16px;
   min-height: 100%;
