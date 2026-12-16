@@ -1054,9 +1054,9 @@ html[data-theme='dark'] .iz-offline { background: rgb(245 158 11 / .2); color: r
 
 .iz-admin-dash-bg {
   background-color: #ffffff;
-  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc0MCcgaGVpZ2h0PSc0MCcgdmlld0JveD0nMCAwIDQwIDQwJz4KICA8Y2lyY2xlIGN4PScxMCcgY3k9JzEwJyByPScxLjUnIGZpbGw9J3JnYmEoMzQsMTM5LDg0LDAuMjIpJy8+CiAgPGNpcmNsZSBjeD0nMzAnIGN5PSczMCcgcj0nMS41JyBmaWxsPSdyZ2JhKDM0LDEzOSw4NCwwLjIyKScvPgogIDxjaXJjbGUgY3g9JzMwJyBjeT0nMTAnIHI9JzEnIGZpbGw9J3JnYmEoMzQsMTM5LDg0LDAuMTIpJy8+CiAgPGNpcmNsZSBjeD0nMTAnIGN5PSczMCcgcj0nMScgZmlsbD0ncmdiYSgzNCwxMzksODQsMC4xMiknLz4KPC9zdmc+Cg=="), linear-gradient(135deg, #ffffff 0%, #e8f5e9 40%, #a5d6a7 100%);
+  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc2MCcgaGVpZ2h0PSc2MCcgdmlld0JveD0nMCAwIDYwIDYwJz4KICA8Y2lyY2xlIGN4PScxNScgY3k9JzE1JyByPScxLjInIGZpbGw9J3JnYmEoMzQsMTM5LDg0LDAuMTQpJy8+CiAgPGNpcmNsZSBjeD0nNDUnIGN5PSc0NScgcj0nMS4yJyBmaWxsPSdyZ2JhKDM0LDEzOSw4NCwwLjE0KScvPgogIDxjaXJjbGUgY3g9JzQ1JyBjeT0nMTUnIHI9JzAuOCcgZmlsbD0ncmdiYSgzNCwxMzksODQsMC4wOCknLz4KICA8Y2lyY2xlIGN4PScxNScgY3k9JzQ1JyByPScwLjgnIGZpbGw9J3JnYmEoMzQsMTM5LDg0LDAuMDgpJy8+Cjwvc3ZnPgo="), linear-gradient(135deg, #ffffff 0%, #e8f5e9 40%, #a5d6a7 100%);
   background-repeat: repeat, no-repeat;
-  background-size: 40px 40px, cover;
+  background-size: 60px 60px, cover;
   border-radius: 12px;
   padding: 16px;
   min-height: 100%;
