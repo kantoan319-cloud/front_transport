@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { Download, Eye, Printer } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
+import { Download, Eye, ImagePlus, Plus, Printer } from 'lucide-react'
 import { izApi } from './api'
 import type { IZRecord } from './api'
 import {
@@ -8,7 +8,10 @@ import {
 import { translateError, translateValue } from './i18n'
 import { DataTable } from './DataTable'
 import { attestationState } from './attestation-utils'
-import { downloadAttestationDocument, printAttestationDocument } from './attestation-document'
+import {
+  downloadAttestationDocument, openAttestationPrintWindow, renderAttestationWindow,
+} from './attestation-document'
+import { photoDataUrl } from './photo'
 
 type AttestationType = 'capacite' | 'receveur'
 
@@ -52,7 +55,7 @@ function detailFields(type: AttestationType, row: IZRecord, t: Translate): [stri
   }
   return [
     ...common,
-    ['CIN', row.cin],
+    [t('att.fCin'), row.cin],
     [t('att.fCinDate'), dateOnly(row.cin_delivree_le) || row.cin_texte],
     [t('att.fCinPlace'), row.cin_delivree_lieu],
     [t('att.fExam'), dateOnly(row.date_examen) || row.date_examen_texte],
@@ -62,6 +65,31 @@ function detailFields(type: AttestationType, row: IZRecord, t: Translate): [stri
     [t('att.fSource'), row.fichier_source],
     [t('att.fRemark'), row.remarque],
   ]
+}
+
+interface FormFieldProps {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  type?: 'text' | 'date'
+  required?: boolean
+  full?: boolean
+  placeholder?: string
+}
+
+function FormField({ label, value, onChange, type = 'text', required, full, placeholder }: FormFieldProps) {
+  return (
+    <Field label={label} full={full}>
+      <input
+        className="iz-input"
+        type={type}
+        required={required}
+        value={value}
+        placeholder={placeholder}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </Field>
+  )
 }
 
 export function AdminAttestations() {
@@ -75,6 +103,14 @@ export function AdminAttestations() {
   const [selectedBus, setSelectedBus] = useState<number | null>(null)
   const [busQuery, setBusQuery] = useState('')
   const [busy, setBusy] = useState(false)
+  const [createOpen, setCreateOpen] = useState(false)
+  const [createType, setCreateType] = useState<AttestationType>('capacite')
+  const [form, setForm] = useState<Record<string, string>>({})
+  const [formPhoto, setFormPhoto] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [photoBusy, setPhotoBusy] = useState(false)
+  const [photoVersion, setPhotoVersion] = useState(0)
+  const formRef = useRef<HTMLFormElement>(null)
 
   const { data, loading, error, reload, setData } = useAsync(
     () => izApi.adminAttestations(type, showHistory),
@@ -132,15 +168,96 @@ export function AdminAttestations() {
     }
   }
 
+  const openCreate = (kind: AttestationType) => {
+    setCreateType(kind)
+    setForm({})
+    setFormPhoto(null)
+    setCreateOpen(true)
+  }
+
+  const submitCreate = async () => {
+    if (saving || !formRef.current?.reportValidity()) return
+    setSaving(true)
+    try {
+      const payload: IZRecord = {}
+      for (const [key, raw] of Object.entries(form)) {
+        const value = raw.trim()
+        if (value) payload[key] = value
+      }
+      if (formPhoto) payload.photo = formPhoto
+      await izApi.createAttestation(createType, payload)
+      notify(t('att.created'), 'success')
+      setCreateOpen(false)
+      if (createType !== type) {
+        setData(null)
+        setUnlinkedOnly(false)
+        setStatus('')
+        setType(createType)
+      } else {
+        await reload()
+      }
+    } catch (reason) {
+      notify(translateError(lang, reason, 'att.createFailed'), 'error')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const loadPhoto = async (row: IZRecord): Promise<string | null> => {
+    if (!row.photoDisponible) return null
+    try {
+      return await izApi.attestationPhotoData(type, Number(row.id))
+    } catch {
+      return null
+    }
+  }
+
   const printRow = (row: IZRecord) => {
-    if (!printAttestationDocument(type, row)) notify(t('att.printBlocked'), 'error')
+    const printWindow = openAttestationPrintWindow()
+    if (!printWindow) {
+      notify(t('att.printBlocked'), 'error')
+      return
+    }
+    void loadPhoto(row).then((photo) => renderAttestationWindow(printWindow, type, row, photo))
   }
 
   const downloadRow = async (row: IZRecord) => {
     try {
-      await downloadAttestationDocument(type, row)
+      const photo = await loadPhoto(row)
+      await downloadAttestationDocument(type, row, photo)
     } catch (reason) {
       notify(translateError(lang, reason, 'att.pdfFailed'), 'error')
+    }
+  }
+
+  const uploadDetailPhoto = async (file: File) => {
+    if (!detail || photoBusy) return
+    setPhotoBusy(true)
+    try {
+      const data = await photoDataUrl(file)
+      await izApi.setAttestationPhoto(type, Number(detail.id), data)
+      setDetail({ ...detail, photoDisponible: true })
+      setPhotoVersion((value) => value + 1)
+      notify(t('att.photoSaved'), 'success')
+    } catch (reason) {
+      notify(translateError(lang, reason, 'att.photoFailed'), 'error')
+    } finally {
+      setPhotoBusy(false)
+    }
+  }
+
+  const removeDetailPhoto = async () => {
+    if (!detail || photoBusy) return
+    setPhotoBusy(true)
+    try {
+      await izApi.setAttestationPhoto(type, Number(detail.id), null)
+      setDetail({ ...detail, photoDisponible: false })
+      setPhotoVersion((value) => value + 1)
+      notify(t('att.photoSaved'), 'success')
+    } catch (reason) {
+      notify(translateError(lang, reason, 'att.photoFailed'), 'error')
+    } finally {
+      setPhotoBusy(false)
     }
   }
 
@@ -164,12 +281,24 @@ export function AdminAttestations() {
       && Number(row.id) !== Number(target.id))
     : undefined
   const selectedVehicle = (vehicles.data ?? []).find((vehicle) => Number(vehicle.id) === selectedBus)
+  const setField = (key: string, value: string) =>
+    setForm((current) => ({ ...current, [key]: value }))
 
   return (
     <>
       <PageHead
         title={t('att.title')}
         subtitle={t('att.subtitle')}
+        action={
+          <div className="iz-flex iz-wrap" style={{ gap: 8 }}>
+            <button type="button" className="iz-btn iz-btn-outline" onClick={() => openCreate('capacite')}>
+              <Plus size={15} aria-hidden="true" /> {t('att.newCap')}
+            </button>
+            <button type="button" className="iz-btn iz-btn-outline" onClick={() => openCreate('receveur')}>
+              <Plus size={15} aria-hidden="true" /> {t('att.newRec')}
+            </button>
+          </div>
+        }
       />
 
       <div className="iz-card" style={{ marginBottom: 16 }}>
@@ -406,6 +535,43 @@ export function AdminAttestations() {
             </button>
           </>}
         >
+          <div className="iz-photo-field" style={{ marginBottom: 14 }}>
+            {detail.photoDisponible
+              ? <img
+                  className="iz-photo-preview"
+                  src={`${izApi.attestationPhotoUrl(type, Number(detail.id))}?v=${photoVersion}`}
+                  alt={t('att.photo')}
+                  loading="lazy"
+                  decoding="async"
+                />
+              : <div className="iz-photo-empty">{t('common.noPhoto')}</div>}
+            <div className="iz-flex iz-wrap" style={{ gap: 8 }}>
+              <label className="iz-btn iz-btn-outline iz-btn-sm">
+                <ImagePlus size={15} aria-hidden="true" /> {t('att.importPhoto')}
+                <input
+                  type="file"
+                  accept="image/*"
+                  disabled={photoBusy}
+                  style={{ display: 'none' }}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0]
+                    event.target.value = ''
+                    if (file) void uploadDetailPhoto(file)
+                  }}
+                />
+              </label>
+              {detail.photoDisponible && (
+                <button
+                  type="button"
+                  className="iz-btn iz-btn-ghost iz-btn-sm"
+                  disabled={photoBusy}
+                  onClick={() => void removeDetailPhoto()}
+                >
+                  {t('common.remove')}
+                </button>
+              )}
+            </div>
+          </div>
           <div className="iz-detail-grid">
             {detailFields(type, detail, t).map(([label, value]) => {
               const text = value === true ? t('att.yes') : value === false ? t('att.no')
@@ -422,6 +588,182 @@ export function AdminAttestations() {
               <strong>{detail.busImmatriculation || t('att.notLinked')}</strong>
             </div>
           </div>
+        </Modal>
+      )}
+
+      {createOpen && (
+        <Modal
+          wide
+          title={t('att.newTitle', { type: t(typeKey(createType)) })}
+          onClose={() => { if (!saving) setCreateOpen(false) }}
+          footer={
+            <>
+              <button className="iz-btn iz-btn-outline" disabled={saving} onClick={() => setCreateOpen(false)}>
+                {t('common.cancel')}
+              </button>
+              <button
+                className="iz-btn iz-btn-primary"
+                disabled={saving}
+                onClick={() => formRef.current?.requestSubmit()}
+              >
+                {saving ? t('common.saving') : t('common.save')}
+              </button>
+            </>
+          }
+        >
+          <form
+            ref={formRef}
+            className="iz-form-grid"
+            aria-busy={saving}
+            onSubmit={(event) => {
+              event.preventDefault()
+              void submitCreate()
+            }}
+          >
+            <FormField
+              label={t('att.fNumber')}
+              value={form.numeroAttestation ?? ''}
+              onChange={(value) => setField('numeroAttestation', value)}
+              placeholder="1449/2024/CU/ABE/SG/DT/STU"
+            />
+            {createType === 'capacite' ? (
+              <FormField
+                label={t('att.fCert')}
+                value={form.numeroCertificat ?? ''}
+                onChange={(value) => setField('numeroCertificat', value)}
+              />
+            ) : (
+              <FormField
+                label={t('att.fRecNumber')}
+                value={form.numeroAttestationReceveur ?? ''}
+                onChange={(value) => setField('numeroAttestationReceveur', value)}
+              />
+            )}
+            <FormField
+              label={t('att.fLast')}
+              value={form.nom ?? ''}
+              onChange={(value) => setField('nom', value)}
+              required
+            />
+            <FormField
+              label={t('att.fFirst')}
+              value={form.prenoms ?? ''}
+              onChange={(value) => setField('prenoms', value)}
+              required
+            />
+            <FormField
+              label={t('att.fBirth')}
+              type="date"
+              value={form.dateNaissance ?? ''}
+              onChange={(value) => setField('dateNaissance', value)}
+            />
+            <FormField
+              label={t('att.fBirthPlace')}
+              value={form.lieuNaissance ?? ''}
+              onChange={(value) => setField('lieuNaissance', value)}
+            />
+            {createType === 'capacite' ? (
+              <>
+                <FormField
+                  label={t('att.fPermis')}
+                  value={form.permisNumero ?? ''}
+                  onChange={(value) => setField('permisNumero', value)}
+                />
+                <FormField
+                  label={t('att.fPermisCat')}
+                  value={form.permisCategorie ?? ''}
+                  onChange={(value) => setField('permisCategorie', value)}
+                />
+                <FormField
+                  label={t('att.fPermisDate')}
+                  type="date"
+                  value={form.permisDelivreLe ?? ''}
+                  onChange={(value) => setField('permisDelivreLe', value)}
+                />
+                <FormField
+                  label={t('att.fPermisPlace')}
+                  value={form.permisDelivreLieu ?? ''}
+                  onChange={(value) => setField('permisDelivreLieu', value)}
+                />
+              </>
+            ) : (
+              <>
+                <FormField
+                  label={t('att.fCin')}
+                  value={form.cin ?? ''}
+                  onChange={(value) => setField('cin', value)}
+                />
+                <FormField
+                  label={t('att.fCinDate')}
+                  type="date"
+                  value={form.cinDelivreeLe ?? ''}
+                  onChange={(value) => setField('cinDelivreeLe', value)}
+                />
+                <FormField
+                  label={t('att.fCinPlace')}
+                  value={form.cinDelivreeLieu ?? ''}
+                  onChange={(value) => setField('cinDelivreeLieu', value)}
+                />
+              </>
+            )}
+            <FormField
+              label={t('att.fExam')}
+              type="date"
+              value={form.dateExamen ?? ''}
+              onChange={(value) => setField('dateExamen', value)}
+            />
+            <FormField
+              label={t('att.fUntil')}
+              type="date"
+              value={form.valableJusquau ?? ''}
+              onChange={(value) => setField('valableJusquau', value)}
+            />
+            <div className="iz-field full">
+              <span className="iz-label">{t('att.fRemark')}</span>
+              <textarea
+                className="iz-textarea"
+                value={form.remarque ?? ''}
+                onChange={(event) => setField('remarque', event.target.value)}
+              />
+            </div>
+            <div className="iz-field full">
+              <span className="iz-label">{t('att.photo')}</span>
+              <div className="iz-photo-field">
+                {formPhoto
+                  ? <img className="iz-photo-preview" src={formPhoto} alt={t('att.photo')} loading="lazy" decoding="async" />
+                  : <div className="iz-photo-empty">{t('common.noPhoto')}</div>}
+                <div className="iz-flex iz-wrap" style={{ gap: 8 }}>
+                  <label className="iz-btn iz-btn-outline iz-btn-sm">
+                    {t('common.choosePhoto')}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={saving}
+                      style={{ display: 'none' }}
+                      onChange={(event) => {
+                        const file = event.target.files?.[0]
+                        event.target.value = ''
+                        if (!file) return
+                        void photoDataUrl(file)
+                          .then((value) => setFormPhoto(value))
+                          .catch((reason) => notify(translateError(lang, reason, 'common.imageUnreadable'), 'error'))
+                      }}
+                    />
+                  </label>
+                  {formPhoto && (
+                    <button
+                      type="button"
+                      className="iz-btn iz-btn-ghost iz-btn-sm"
+                      disabled={saving}
+                      onClick={() => setFormPhoto(null)}
+                    >
+                      {t('common.remove')}
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </form>
         </Modal>
       )}
     </>

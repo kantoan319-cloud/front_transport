@@ -396,6 +396,29 @@ export const izApi = {
     ),
   linkAttestation: (type: 'capacite' | 'receveur', id: number, vehicleId: number | null) =>
     send<IZRecord>(`/iz/admin/attestations/${type}/${id}/link`, 'PATCH', { vehicleId }),
+  createAttestation: (type: 'capacite' | 'receveur', data: IZRecord) =>
+    send<IZRecord>(`/iz/admin/attestations/${type}`, 'POST', data),
+  setAttestationPhoto: (type: 'capacite' | 'receveur', id: number, photo: string | null) =>
+    send<{ photoUrl: string | null; hasPhoto: boolean }>(
+      `/iz/admin/attestations/${type}/${id}/photo`,
+      'PATCH',
+      { photo },
+    ),
+  attestationPhotoUrl: (type: 'capacite' | 'receveur', id: number) =>
+    `${BASE}/iz/admin/attestations/${type}/${id}/photo`,
+  attestationPhotoData: async (type: 'capacite' | 'receveur', id: number) => {
+    const response = await fetch(`${BASE}/iz/admin/attestations/${type}/${id}/photo`, {
+      credentials: 'include',
+    })
+    if (!response.ok) return null
+    const blob = await response.blob()
+    return new Promise<string>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(String(reader.result ?? ''))
+      reader.onerror = () => reject(new Error('Photo illisible.'))
+      reader.readAsDataURL(blob)
+    })
+  },
   vehicleAttestations: (plate: string) =>
     request<{ capacite: IZRecord | null; receveur: IZRecord | null }>(
       `/iz/admin/attestations/vehicle/${encodeURIComponent(plate)}`,
