@@ -313,9 +313,13 @@ html[data-theme='dark'] .iz-badge-blue { color: #93b8ff; }
   position: absolute;
   top: calc(100% + 8px);
   right: 4px;
-  min-width: 140px;
+  min-width: auto;
   margin: 0;
-  padding: 6px 0;
+  padding: 6px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
   background: rgb(var(--surface));
   border: 1px solid rgb(var(--bd-gray-200));
   border-radius: var(--radius);
@@ -335,7 +339,7 @@ html[data-theme='dark'] .iz-badge-blue { color: #93b8ff; }
 }
 
 .iz-actions-dropdown-menu li {
-  padding: 6px 12px;
+  padding: 0;
   cursor: pointer;
   color: rgb(var(--tx-gray-800));
   font-size: .75rem;
