@@ -15,6 +15,22 @@ import { AgentIdentityButton, AgentProfileDialog } from './profiles'
 const sansAccentLocal = (valeur: string) =>
   valeur.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
+const localToday = () => {
+  const now = new Date()
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+}
+const patenteFin = (datePaiement?: unknown) => {
+  const date = typeof datePaiement === 'string' ? datePaiement.slice(0, 10) : ''
+  const year = Number(date.slice(0, 4))
+  if (!Number.isFinite(year) || year < 1) return ''
+  const limite = `${year}-03-31`
+  return date <= limite ? limite : `${year + 1}-03-31`
+}
+const patenteValide = (datePaiement?: unknown) => {
+  const fin = patenteFin(datePaiement)
+  return Boolean(fin) && fin >= localToday()
+}
+
 export function plateFromQr(raw: string): string {
   let value = raw.trim()
   if (/^(https?:\/\/|\/|#)/i.test(value)) {
@@ -267,6 +283,15 @@ export function BusInformation({ vehicle, staff = false, canEditPhoto = false, o
       )}
       {!staff && vehicle.licenceFin != null && vehicle.licenceFin !== '' && (
         <div className="iz-detail-item"><span>{t('bus.licenceEnd')}</span><strong>{formatDate(vehicle.licenceFin)}</strong></div>
+      )}
+      {staff && vehicle.patenteDatePaiement && (
+        <>
+          <div className="iz-detail-item"><span>{t('admin.patenteStat')}</span><strong>{vehicle.patenteNumeroStatistique ?? '—'}</strong></div>
+          <div className="iz-detail-item"><span>{t('admin.patenteAdresse')}</span><strong>{vehicle.patenteAdresseExploitation ?? '—'}</strong></div>
+          <div className="iz-detail-item"><span>{t('admin.patenteRecepisse')}</span><strong>{vehicle.patenteNumeroRecepisse ?? '—'}</strong></div>
+          <div className="iz-detail-item"><span>{t('admin.patenteDate')}</span><strong>{formatDate(vehicle.patenteDatePaiement)}</strong></div>
+          <div className="iz-detail-item"><span>{t('admin.patenteExpiration')}</span><strong>{patenteFin(vehicle.patenteDatePaiement)} <StatusBadge status={patenteValide(vehicle.patenteDatePaiement) ? 'Valide' : 'Expiré'} /></strong></div>
+        </>
       )}
       {staff && vehicle.nbFourrieres != null && <div className="iz-detail-item"><span>{t('impound.count')}</span><strong style={{ fontVariantNumeric: 'tabular-nums' }}>{Number(vehicle.nbFourrieres)}</strong></div>}
     </div>
