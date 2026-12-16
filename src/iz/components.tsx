@@ -224,7 +224,7 @@ export function Header() {
     <header className="iz-header">
       <div className="iz-container-wide iz-header-inner">
         <button className="iz-brand iz-btn-ghost" style={{ padding: 0, border: 0 }} onClick={() => navigate('/')}>
-          <img className="iz-brand-logo" src="/brand/logo-bajaj.png" alt="Logo Bajaj" />
+          <img className="iz-brand-logo" src="/brand/logo-bus.png" alt="Logo Bus" />
           <span>
             {t('nav.brand')}
             <small>{t('nav.brandSub')}</small>
