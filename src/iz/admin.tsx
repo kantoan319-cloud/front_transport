@@ -980,8 +980,8 @@ export function AdminPayments() {
   const [open, setOpen] = useState(false)
   const [periodMode, setPeriodMode] = useState<'year' | 'month'>('year')
   const [selectedYear, setSelectedYear] = useState<string>('')
-  const [selectedType, setSelectedType] = useState('Tous les types')
-  const [selectedMoyen, setSelectedMoyen] = useState('Tous les moyens')
+  const [selectedType, setSelectedType] = useState('all')
+  const [selectedMoyen, setSelectedMoyen] = useState('all')
   const [deleting, setDeleting] = useState<IZRecord | null>(null)
   const [form, setForm] = useState<IZRecord>({ type: 'Adhésion', moyen: 'Orange Money', montant: '', vehicleId: '' })
   const selectedVehicle = (vehicles.data ?? []).find((bus) => String(bus.id) === String(form.vehicleId))
@@ -994,8 +994,8 @@ export function AdminPayments() {
   const filteredPayments = useMemo(() => payments.filter((p) => {
     const y = String(p.createdAt ?? '').slice(0, 4)
     if (selectedYear && y !== selectedYear) return false
-    if (selectedType !== 'Tous les types' && String(p.type ?? '') !== selectedType) return false
-    if (selectedMoyen !== 'Tous les moyens' && String(p.moyen ?? '') !== selectedMoyen) return false
+    if (selectedType !== 'all' && String(p.type ?? '') !== selectedType) return false
+    if (selectedMoyen !== 'all' && String(p.moyen ?? '') !== selectedMoyen) return false
     return true
   }), [payments, selectedYear, selectedType, selectedMoyen])
   const totalAmount = filteredPayments.reduce((s, p) => s + Number(p.montant ?? 0), 0)
@@ -1039,7 +1039,7 @@ export function AdminPayments() {
       const { downloadSectionsPdf } = await import('../documentPdf')
       await downloadSectionsPdf({
         filename: 'Rapport_paiements.pdf',
-        title: 'Tableau de bord & Rapports de paiement',
+        title: t('admin.payDash.title'),
         subtitle: `Année ${selectedYear || 'toutes'} — ${filteredPayments.length} paiement(s)`,
         summary: [
           `Recettes totales : ${fmt(totalAmount)}`,
@@ -1129,46 +1129,46 @@ export function AdminPayments() {
         <>
           <section className="iz-card" style={{ marginBottom: 16 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
-              <h3 style={{ margin: 0 }}>Tableau de bord & Rapports de paiement</h3>
+              <h3 style={{ margin: 0 }}>{t('admin.payDash.title')}</h3>
               <div className="iz-flex iz-wrap" style={{ gap: 8 }}>
-                <button className="iz-btn iz-btn-outline iz-btn-sm" onClick={() => setPeriodMode('year')} style={{ background: periodMode === 'year' ? '#e8f3ee' : undefined }}>Par année</button>
-                <button className="iz-btn iz-btn-outline iz-btn-sm" onClick={() => setPeriodMode('month')} style={{ background: periodMode === 'month' ? '#e8f3ee' : undefined }}>Par mois</button>
+                <button className="iz-btn iz-btn-outline iz-btn-sm" onClick={() => setPeriodMode('year')} style={{ background: periodMode === 'year' ? '#e8f3ee' : undefined }}>{t('admin.payDash.byYear')}</button>
+                <button className="iz-btn iz-btn-outline iz-btn-sm" onClick={() => setPeriodMode('month')} style={{ background: periodMode === 'month' ? '#e8f3ee' : undefined }}>{t('admin.payDash.byMonth')}</button>
                 <select className="iz-select iz-select-sm" value={selectedYear} onChange={(e) => setSelectedYear(e.target.value)}>
-                  <option value="">Toutes les années</option>
+                  <option value="">{t('admin.payDash.allYears')}</option>
                   {years.map((y) => <option key={y} value={y}>{y}</option>)}
                 </select>
                 <select className="iz-select iz-select-sm" value={selectedType} onChange={(e) => setSelectedType(e.target.value)}>
-                  <option>Tous les types</option>
+                  <option value="all">{t('admin.payDash.allTypes')}</option>
                   {types.map((t) => <option key={t} value={t}>{t}</option>)}
                 </select>
                 <select className="iz-select iz-select-sm" value={selectedMoyen} onChange={(e) => setSelectedMoyen(e.target.value)}>
-                  <option>Tous les moyens</option>
+                  <option value="all">{t('admin.payDash.allMeans')}</option>
                   {moyens.map((m) => <option key={m} value={m}>{m}</option>)}
                 </select>
-                <button className="iz-btn iz-btn-primary iz-btn-sm" onClick={() => void exportPaymentsPdf()}><Download size={14} /> Rapport PDF</button>
+                <button className="iz-btn iz-btn-primary iz-btn-sm" onClick={() => void exportPaymentsPdf()}><Download size={14} /> {t('admin.payDash.pdf')}</button>
               </div>
             </div>
             <div className="iz-grid iz-grid-4" style={{ marginBottom: 12 }}>
-              <StatCard value={fmt(totalAmount)} label="RECETTES TOTALES" hint={selectedYear || 'Toutes années'} />
-              <StatCard value={fmt(validatedAmount)} label="ENCAISSÉ (VALIDÉ)" hint={`${paymentCount ? Math.round((validatedAmount / (totalAmount || 1)) * 100) : 0}%`} />
-              <StatCard value={fmt(pendingAmount)} label="IMPAYÉS / EN ATTENTE" hint={`${filteredPayments.filter((p) => !isPaid(p.statut)).length} opération(s) à régulariser`} />
-              <StatCard value={fmt(averageAmount)} label="VOLUME & PANIER MOYEN" hint={`Sur ${paymentCount} opération(s) au total`} />
+              <StatCard value={fmt(totalAmount)} label={t('admin.payDash.totalRevenue')} hint={selectedYear || t('admin.payDash.allYears')} />
+              <StatCard value={fmt(validatedAmount)} label={t('admin.payDash.validated')} hint={`${paymentCount ? Math.round((validatedAmount / (totalAmount || 1)) * 100) : 0}%`} />
+              <StatCard value={fmt(pendingAmount)} label={t('admin.payDash.pending')} hint={`${filteredPayments.filter((p) => !isPaid(p.statut)).length} ${t('admin.payDash.toRegularize')}`} />
+              <StatCard value={fmt(averageAmount)} label={t('admin.payDash.volumeAvg')} hint={`${t('admin.payDash.on')} ${paymentCount} ${t('admin.payDash.operationsTotal')}`} />
             </div>
             {filteredPayments.length === 0 ? (
               <div style={{ textAlign: 'center', padding: 32 }}>
                 <div style={{ fontSize: 32, marginBottom: 8 }}>📥</div>
-                <strong>Aucun résultat</strong>
-                <p className="iz-small iz-muted">Aucun historique trouvé.</p>
+                <strong>{t('admin.payDash.noResult')}</strong>
+                <p className="iz-small iz-muted">{t('admin.payDash.noHistory')}</p>
               </div>
             ) : (
               <>
                 <div style={{ marginBottom: 12 }}>
-                  <h4 style={{ margin: '0 0 6px' }}>Évolution mensuelle{selectedYear ? ` - Année ${selectedYear}` : ''}</h4>
-                  <RevenueChart series={byMonth.map((r) => ({ label: r.month, montant: r.total }))} period="month" empty="Aucune recette sur cette période." />
+                  <h4 style={{ margin: '0 0 6px' }}>{t('admin.payDash.evolution')}{selectedYear ? ` - ${t('admin.payDash.year')} ${selectedYear}` : ''}</h4>
+                  <RevenueChart series={byMonth.map((r) => ({ label: r.month, montant: r.total }))} period="month" empty={t('admin.payDash.noRevenue')} />
                 </div>
                 <div style={{ marginBottom: 12 }}>
-                  <h4 style={{ margin: '0 0 6px' }}>Répartition par type de recette</h4>
-                  {byType.length === 0 ? <p className="iz-small iz-muted">Aucune recette sur cette période.</p> : (
+                  <h4 style={{ margin: '0 0 6px' }}>{t('admin.payDash.byType')}</h4>
+                  {byType.length === 0 ? <p className="iz-small iz-muted">{t('admin.payDash.noRevenue')}</p> : (
                     <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
                       {byType.map((r) => (
                         <li key={r.type} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', borderBottom: '1px solid #eee' }}>
@@ -1180,7 +1180,7 @@ export function AdminPayments() {
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
                   <div>
-                    <h4 style={{ margin: '0 0 6px' }}>Détail par mois{selectedYear ? ` (Année ${selectedYear})` : ''}</h4>
+                    <h4 style={{ margin: '0 0 6px' }}>{t('admin.payDash.detailMonth')}{selectedYear ? ` (${t('admin.payDash.year')} ${selectedYear})` : ''}</h4>
                     <div className="table-scroll">
                       <table className="iz-table">
                         <thead><tr><th>PÉRIODE</th><th>OPÉRATIONS</th><th>TOTAL</th><th>VALIDÉ</th></tr></thead>
@@ -1193,8 +1193,8 @@ export function AdminPayments() {
                     </div>
                   </div>
                   <div>
-                    <h4 style={{ margin: '0 0 6px' }}>Top véhicules{selectedYear ? ` (Année ${selectedYear})` : ''}</h4>
-                    {topVehicles.length === 0 ? <p className="iz-small iz-muted">Aucun véhicule enregistré.</p> : (
+                    <h4 style={{ margin: '0 0 6px' }}>{t('admin.payDash.topVehicles')}{selectedYear ? ` (${t('admin.payDash.year')} ${selectedYear})` : ''}</h4>
+                    {topVehicles.length === 0 ? <p className="iz-small iz-muted">{t('admin.payDash.noVehicle')}</p> : (
                       <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
                         {topVehicles.map((r) => (
                           <li key={r.plate} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', borderBottom: '1px solid #eee' }}>
@@ -1206,9 +1206,9 @@ export function AdminPayments() {
                   </div>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
-                  <StatCard value={fmt(totalAmount)} label="MONTANT TOTAL" hint={`${paymentCount} paiement`} />
-                  <StatCard value={fmt(validatedAmount)} label="MONTANT VALIDÉ" hint={`${paymentCount ? Math.round((validatedAmount / (totalAmount || 1)) * 100) : 0}%`} />
-                  <StatCard value={fmt(pendingAmount)} label="NON PAYÉ" hint={`${filteredPayments.filter((p) => !isPaid(p.statut)).length} impayé`} />
+                  <StatCard value={fmt(totalAmount)} label={t('admin.payDash.totalAmount')} hint={`${paymentCount} ${t('admin.payDash.payment')}`} />
+                  <StatCard value={fmt(validatedAmount)} label={t('admin.payDash.validatedAmount')} hint={`${paymentCount ? Math.round((validatedAmount / (totalAmount || 1)) * 100) : 0}%`} />
+                  <StatCard value={fmt(pendingAmount)} label={t('admin.payDash.unpaid')} hint={`${filteredPayments.filter((p) => !isPaid(p.statut)).length} ${t('admin.payDash.unpaidCount')}`} />
                 </div>
               </>
             )}
