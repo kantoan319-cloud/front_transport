@@ -466,15 +466,23 @@ export function PageHead({ title, subtitle, action, onBack, onRefresh, align = '
   )
 }
 
-export function StatCard({ value, label, icon, hint }: { value: ReactNode; label: string; icon?: ReactNode; hint?: ReactNode }) {
-  return (
-    <div className="iz-card iz-stat iz-card-hover">
+export function StatCard({ value, label, icon, hint, onClick }: { value: ReactNode; label: string; icon?: ReactNode; hint?: ReactNode; onClick?: () => void }) {
+  const content = (
+    <>
       {icon && <div className="iz-stat-icon">{icon}</div>}
       <div className="iz-stat-value">{value}</div>
       <div className="iz-stat-label">{label}</div>
       {hint && <div className="iz-small iz-muted">{hint}</div>}
-    </div>
+    </>
   )
+  if (onClick) {
+    return (
+      <button type="button" className="iz-card iz-stat iz-card-hover iz-stat-link" onClick={onClick}>
+        {content}
+      </button>
+    )
+  }
+  return <div className="iz-card iz-stat iz-card-hover">{content}</div>
 }
 
 /** Position actuelle du visiteur, ou null si refusée/indisponible. */

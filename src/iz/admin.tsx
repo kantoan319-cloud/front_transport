@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import QRCode from 'qrcode'
 import {
-  Archive, ArrowLeft, ArrowRight, Bell, BookOpen, Briefcase, Bus, ChartColumn, Check, CircleCheck,
+  Archive, ArrowLeft, Bell, BookOpen, Briefcase, Bus, ChartColumn, Check, CircleCheck,
   ClipboardList, CreditCard, Download, Eye, FileText, FolderOpen, Handshake, Hash, History,
   Hourglass, IdCard, LayoutDashboard, LockKeyhole, Mail, Pencil, Phone, Printer, QrCode, ReceiptText,
   RefreshCw, Route, Siren, Trash2, TriangleAlert, UserRound, Users, Warehouse,
@@ -122,35 +122,27 @@ export function AdminDashboard() {
       <PageHead title={t('admin.dashboard')} subtitle={t('app.tagline')} />
       {loading ? <Loading /> : (
         <div className="iz-dash-compact">
-          <StatCard icon={<Bus size={16} />} value={vehicles.total ?? 0} label={t('admin.vehicles')}
+          <StatCard onClick={() => navigate('/admin/vehicles')} icon={<Bus size={16} />} value={vehicles.total ?? 0} label={t('admin.vehicles')}
             hint={t('admin.dashHintValid', { count: vehicles.valides ?? 0 })} />
-          <button type="button" className="iz-card iz-stat iz-card-hover iz-stat-link" onClick={() => navigate('/admin/licenses')} title={t('admin.viewExpired')}>
-            <div className="iz-stat-icon"><TriangleAlert size={16} /></div>
-            <div className="iz-stat-value">{vehicles.expires ?? 0}</div>
-            <div className="iz-stat-label">{t('search.expired')} <ArrowRight size={12} /></div>
-          </button>
-          <StatCard icon={<Warehouse size={16} />} value={impounds.actives ?? 0} label={t('admin.dashImpound')}
+          <StatCard onClick={() => navigate('/admin/licenses')} icon={<TriangleAlert size={16} />} value={vehicles.expires ?? 0} label={t('search.expired')} />
+          <StatCard onClick={() => navigate('/controle/fourriere')} icon={<Warehouse size={16} />} value={impounds.actives ?? 0} label={t('admin.dashImpound')}
             hint={t('admin.dashHintTotal', { count: impounds.total ?? 0 })} />
-          <StatCard icon={<Siren size={16} />} value={signals.total ?? 0} label={t('admin.signalements')}
+          <StatCard onClick={() => navigate('/controle/signals')} icon={<Siren size={16} />} value={signals.total ?? 0} label={t('admin.signalements')}
             hint={t('admin.dashHintNew', { count: signals.nouveaux ?? 0 })} />
-          <StatCard icon={<UserRound size={16} />} value={data?.controllers?.total ?? 0} label={t('admin.dashControllers')} />
-          <StatCard icon={<CircleCheck size={16} />} value={data?.scans?.total ?? 0} label={t('control.scans')} />
-          <StatCard icon={<Handshake size={16} />} value={data?.cooperatives?.total ?? 0} label={t('nav.coops')} />
-          <StatCard icon={<Users size={16} />} value={data?.owners?.total ?? 0} label={t('admin.owners')} />
-          <StatCard icon={<Route size={16} />} value={lines.total ?? 0} label={t('admin.lines')}
+          <StatCard onClick={() => navigate('/admin/profiles')} icon={<UserRound size={16} />} value={data?.controllers?.total ?? 0} label={t('admin.dashControllers')} />
+          <StatCard onClick={() => navigate('/controle/scans')} icon={<CircleCheck size={16} />} value={data?.scans?.total ?? 0} label={t('control.scans')} />
+          <StatCard onClick={() => navigate('/admin/cooperatives')} icon={<Handshake size={16} />} value={data?.cooperatives?.total ?? 0} label={t('nav.coops')} />
+          <StatCard onClick={() => navigate('/admin/owners')} icon={<Users size={16} />} value={data?.owners?.total ?? 0} label={t('admin.owners')} />
+          <StatCard onClick={() => navigate('/admin/lines')} icon={<Route size={16} />} value={lines.total ?? 0} label={t('admin.lines')}
             hint={t('admin.dashHintActive', { count: lines.actives ?? 0 })} />
-          <StatCard icon={<Route size={16} />} value={data?.stops?.total ?? 0} label={t('admin.dashStops')} />
-          <StatCard icon={<FileText size={16} />} value={capacite.total ?? 0} label={t('att.capPlural')}
+          <StatCard onClick={() => navigate('/admin/lines')} icon={<Route size={16} />} value={data?.stops?.total ?? 0} label={t('admin.dashStops')} />
+          <StatCard onClick={() => navigate('/admin/attestations')} icon={<FileText size={16} />} value={capacite.total ?? 0} label={t('att.capPlural')}
             hint={t('admin.dashHintExpired', { count: capacite.expirees ?? 0 })} />
-          <StatCard icon={<FileText size={16} />} value={receveur.total ?? 0} label={t('att.recPlural')}
+          <StatCard onClick={() => navigate('/admin/attestations')} icon={<FileText size={16} />} value={receveur.total ?? 0} label={t('att.recPlural')}
             hint={t('admin.dashHintExpired', { count: receveur.expirees ?? 0 })} />
-          <StatCard icon={<CreditCard size={16} />} value={payments.total ?? 0} label={t('admin.paid')}
+          <StatCard onClick={() => navigate('/admin/payments')} icon={<CreditCard size={16} />} value={payments.total ?? 0} label={t('admin.paid')}
             hint={t('admin.dashHintPending', { count: payments.enAttente ?? 0 })} />
-          <div className="iz-card iz-stat">
-            <div className="iz-stat-icon"><CreditCard size={16} /></div>
-            <div className="iz-stat-value">{Number(payments.montant ?? 0).toLocaleString('fr-FR')} Ar</div>
-            <div className="iz-stat-label">{t('admin.revenue')}</div>
-          </div>
+          <StatCard onClick={() => navigate('/admin/payments/register')} icon={<CreditCard size={16} />} value={`${Number(payments.montant ?? 0).toLocaleString('fr-FR')} Ar`} label={t('admin.revenue')} />
         </div>
       )}
     </>
