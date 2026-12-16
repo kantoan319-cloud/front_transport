@@ -220,6 +220,7 @@ interface CrudProps {
   searchPlaceholder?: string
   rowLabel?: (row: IZRecord) => string
   initialSort?: string
+  pageSize?: number
   exportCible?: string
   groupBy?: (row: IZRecord) => string
   groupLabel?: (group: string, rows: IZRecord[]) => ReactNode
@@ -381,6 +382,7 @@ export function CrudPage(props: CrudProps) {
           searchText={props.searchText}
           searchPlaceholder={props.searchPlaceholder}
           initialSort={props.initialSort}
+          pageSize={props.pageSize}
           groupBy={props.groupBy}
           groupLabel={props.groupLabel}
           selection={selection}
@@ -890,6 +892,7 @@ export function AdminPatentes() {
       subtitle={t('admin.patentesSubtitle')}
       addLabel={t('admin.newPatente')}
       load={izApi.adminPatentes}
+      pageSize={40}
       create={izApi.createPatente}
       update={izApi.updatePatente}
       remove={izApi.deletePatente}
