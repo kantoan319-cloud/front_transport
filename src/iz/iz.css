@@ -827,7 +827,7 @@ html[data-theme='dark'] .iz-offline { background: rgb(245 158 11 / .2); color: r
 }
 
 /* ---------- Branding ---------- */
-.iz-brand-logo { width: 36px; height: 36px; object-fit: contain; background: #fff; border-radius: 10px; padding: 3px; box-shadow: 0 6px 16px -8px rgb(var(--tx-vert) / 0.55); }
+.iz-brand-logo { width: 36px; height: 36px; object-fit: contain; background: transparent; border-radius: 0; padding: 0; box-shadow: none; }
 .iz-footer-logo { height: 28px; width: auto; object-fit: contain; }
 
 /* ---------- Listes : outils, mozaïque, pagination ---------- */
