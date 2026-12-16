@@ -361,13 +361,11 @@ export function CrudPage(props: CrudProps) {
               {batchBusy ? t('admin.treatment') : `${props.batch.label} (${selectedRows.length})`}
             </button>
           )}
-          actions={(row) => (
-            <>
-              {props.onView && <IconAction label={t('common.view')} onClick={() => props.onView?.(row)}><Eye size={15} /></IconAction>}
-              {props.update && <IconAction label={t('common.edit')} onClick={() => openEdit(row)}><Pencil size={15} /></IconAction>}
-              {props.remove && <IconAction danger label={t('common.delete')} onClick={() => setDeleting(row)}><Trash2 size={15} /></IconAction>}
-            </>
-          )}
+          actions={(row) => [
+            props.onView && <IconAction label={t('common.view')} onClick={() => props.onView?.(row)}><Eye size={15} /></IconAction>,
+            props.update && <IconAction label={t('common.edit')} onClick={() => openEdit(row)}><Pencil size={15} /></IconAction>,
+            props.remove && <IconAction danger label={t('common.delete')} onClick={() => setDeleting(row)}><Trash2 size={15} /></IconAction>,
+          ].filter(Boolean)}
           actionsPosition="dropdown"
           onView={props.onView}
         />
@@ -866,6 +864,7 @@ export function AdminPatentes() {
       update={izApi.updatePatente}
       remove={izApi.deletePatente}
       patchOnlyChanges
+      rowLabel={(row) => String(row.busImmatriculation ?? row.numeroStatistique ?? row.id)}
       searchText={(row) => [row.busImmatriculation, row.numeroStatistique, row.adresseExploitation, row.numeroRecepisse, row.datePaiement].join(' ')}
       initialSort="datePaiement"
       columns={[
