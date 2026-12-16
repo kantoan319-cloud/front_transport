@@ -265,7 +265,7 @@ function drawParagraph(
   return cursorY
 }
 
-const PDF_BLANK = '....................'
+const PDF_BLANK = ''
 const label = (text: string): PdfRun => ({ text })
 const value = (text: string, size?: number): PdfRun =>
   ({ text: text || PDF_BLANK, bold: Boolean(text), underline: false, size })
