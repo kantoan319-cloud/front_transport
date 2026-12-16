@@ -136,9 +136,9 @@ export function AdminDashboard() {
           <StatCard onClick={() => navigate('/admin/lines')} icon={<Route size={16} />} value={lines.total ?? 0} label={t('admin.lines')}
             hint={t('admin.dashHintActive', { count: lines.actives ?? 0 })} />
           <StatCard onClick={() => navigate('/admin/lines')} icon={<Route size={16} />} value={data?.stops?.total ?? 0} label={t('admin.dashStops')} />
-          <StatCard onClick={() => navigate('/admin/attestations')} icon={<FileText size={16} />} value={capacite.total ?? 0} label={t('att.capPlural')}
+          <StatCard onClick={() => navigate('/admin/attestations?type=capacite')} icon={<FileText size={16} />} value={capacite.total ?? 0} label={t('att.capPlural')}
             hint={t('admin.dashHintExpired', { count: capacite.expirees ?? 0 })} />
-          <StatCard onClick={() => navigate('/admin/attestations')} icon={<FileText size={16} />} value={receveur.total ?? 0} label={t('att.recPlural')}
+          <StatCard onClick={() => navigate('/admin/attestations?type=receveur')} icon={<FileText size={16} />} value={receveur.total ?? 0} label={t('att.recPlural')}
             hint={t('admin.dashHintExpired', { count: receveur.expirees ?? 0 })} />
           <StatCard onClick={() => navigate('/admin/payments')} icon={<CreditCard size={16} />} value={payments.total ?? 0} label={t('admin.paid')}
             hint={t('admin.dashHintPending', { count: payments.enAttente ?? 0 })} />

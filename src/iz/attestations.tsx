@@ -93,8 +93,11 @@ function FormField({ label, value, onChange, type = 'text', required, full, plac
 }
 
 export function AdminAttestations() {
-  const { t, lang, notify, navigate } = useApp()
-  const [type, setType] = useState<AttestationType>('capacite')
+  const { t, lang, notify, navigate, route } = useApp()
+  const [type, setType] = useState<AttestationType>(() => {
+    const query = route.split('?')[1]
+    return query && new URLSearchParams(query).get('type') === 'receveur' ? 'receveur' : 'capacite'
+  })
   const [unlinkedOnly, setUnlinkedOnly] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
   const [status, setStatus] = useState('')
