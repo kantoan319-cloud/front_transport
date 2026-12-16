@@ -133,7 +133,7 @@ export function AdminDashboard() {
   const capacite = data?.attestations?.capacite ?? {}
   const receveur = data?.attestations?.receveur ?? {}
   return (
-    <>
+    <div className="iz-admin-dash-bg">
       <PageHead title={t('admin.dashboard')} subtitle={t('app.tagline')} />
       {loading ? <Loading /> : (
         <>
@@ -176,7 +176,7 @@ export function AdminDashboard() {
         </div>
         </>
       )}
-    </>
+    </div>
   )
 }
 

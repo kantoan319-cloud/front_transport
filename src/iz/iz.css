@@ -1051,3 +1051,10 @@ html[data-theme='dark'] .iz-offline { background: rgb(245 158 11 / .2); color: r
   .iz-stat { border: 1px solid #bbb !important; }
   @page { margin: 12mm; }
 }
+
+.iz-admin-dash-bg {
+  background: linear-gradient(rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.82)), url('/brand/admin-bg.jpg') center / cover no-repeat;
+  border-radius: 12px;
+  padding: 16px;
+  min-height: 100%;
+}
