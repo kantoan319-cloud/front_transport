@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import QRCode from 'qrcode'
 import {
@@ -13,7 +13,7 @@ import type { IZAccountRole, IZCreateUser, IZRecord } from './api'
 import { mediaUrl } from './media'
 import {
   Alert, ConfirmDialog, Empty, ExportButton, Field, Loading, Modal, PageHead, PasswordInput,
-  StatCard, StatusBadge, useApp, useAsync,
+  StatCard, StatusBadge, useApp, useAsync, WeatherWidget,
 } from './components'
 import { DataTable } from './DataTable'
 import type { DataColumn, TableSelection } from './DataTable'
@@ -119,6 +119,12 @@ export function AdminLayout({ children }: { children: ReactNode }) {
 export function AdminDashboard() {
   const { t, navigate } = useApp()
   const { data, loading } = useAsync(() => izApi.adminStats(), [])
+  const { data: weather } = useAsync(() => izApi.weather(), [])
+  const [now, setNow] = useState(new Date())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1000)
+    return () => clearInterval(timer)
+  }, [])
   const vehicles = data?.vehicles ?? {}
   const payments = data?.payments ?? {}
   const signals = data?.signals ?? {}
@@ -131,6 +137,9 @@ export function AdminDashboard() {
       <PageHead title={t('admin.dashboard')} subtitle={t('app.tagline')} />
       {loading ? <Loading /> : (
         <>
+        <div style={{ marginBottom: 16, maxWidth: 360 }}>
+          <WeatherWidget weather={weather} now={now} />
+        </div>
         <div className="iz-dash-compact">
           <StatCard onClick={() => navigate('/admin/vehicles')} icon={<Bus size={16} />} value={vehicles.total ?? 0} label={t('admin.vehicles')}
             hint={t('admin.dashHintValid', { count: vehicles.valides ?? 0 })} />

@@ -847,3 +847,89 @@ export function useAsync<T>(loader: () => Promise<T>, dependencies: unknown[] = 
 
   return { data, loading, error, reload, setData }
 }
+
+/* ------------------------------------------------------------------ */
+/* Widget météo (style carte)                                          */
+/* ------------------------------------------------------------------ */
+
+function weatherInfo(code: number, isDay = true): { icon: string; label: string } {
+  if (code === 0) return { icon: isDay ? '☀️' : '🌙', label: 'Ciel dégagé' }
+  if (code <= 2) return { icon: isDay ? '🌤️' : '☁️', label: 'Peu nuageux' }
+  if (code === 3) return { icon: '☁️', label: 'Couvert' }
+  if (code === 45 || code === 48) return { icon: '🌫️', label: 'Brouillard' }
+  if (code >= 51 && code <= 57) return { icon: '🌦️', label: 'Bruine' }
+  if (code >= 61 && code <= 67) return { icon: '🌧️', label: 'Pluie' }
+  if (code >= 71 && code <= 77) return { icon: '🌨️', label: 'Neige' }
+  if (code >= 80 && code <= 82) return { icon: '🌦️', label: 'Averses' }
+  if (code >= 85 && code <= 86) return { icon: '🌨️', label: 'Averses de neige' }
+  if (code >= 95) return { icon: '⛈️', label: 'Orages' }
+  return { icon: '🌡️', label: 'Météo' }
+}
+
+export function WeatherWidget({ weather, now }: { weather: any; now: Date }) {
+  const info = weather ? weatherInfo(Number(weather.code), Boolean(weather.isDay)) : null
+  const daily = (weather?.daily ?? []) as any[]
+  const today = daily[0]
+  const forecast = daily.slice(1, 4)
+  const m = now.getMonth() + 1
+  const d = now.getDate()
+  const dateText = `${now.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')} ${m}.${d}`
+  const timeText = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+  const location = weather?.location ?? 'Antsirabe'
+  const temp = weather ? Math.round(Number(weather.temperature)) : null
+  const range = today ? `${Math.round(Number(today.min))}~${Math.round(Number(today.max))}°` : '—'
+  const condition = info?.label ?? '—'
+  return (
+    <div
+      className="iz-weather-widget"
+      style={{
+        position: 'relative',
+        borderRadius: 24,
+        overflow: 'hidden',
+        color: '#fff',
+        background: 'linear-gradient(180deg, #0a3d62 0%, #1e6fa8 45%, #3a9bd5 100%)',
+        padding: 20,
+        minHeight: 260,
+        boxShadow: '0 12px 32px -12px rgba(10,61,98,0.45)',
+      }}
+    >
+      {/* Fond type récif : dégradé doux */}
+      <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at 30% 80%, rgba(255,255,255,0.08) 0%, transparent 60%)', pointerEvents: 'none' }} />
+      <div style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
+        <div style={{ width: 68, height: 68, borderRadius: '50%', background: 'radial-gradient(circle, #fff59d 0%, #ffd54f 35%, #ffb300 65%, transparent 72%)', boxShadow: '0 0 36px 10px rgba(255,213,79,0.55)', flexShrink: 0 }} />
+        <div style={{ textAlign: 'right' }}>
+          <div style={{ fontSize: 13, opacity: 0.9, fontWeight: 600 }}>{dateText}</div>
+          <div style={{ fontSize: 40, fontWeight: 800, lineHeight: 1.05, letterSpacing: -1 }}>{timeText}</div>
+          <div style={{ fontSize: 13, opacity: 0.9 }}>{location}</div>
+        </div>
+      </div>
+      <div style={{ position: 'relative', marginTop: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' }}>
+        <div>
+          <div style={{ fontSize: 42, fontWeight: 800, lineHeight: 1 }}>{temp != null ? `${temp}°` : '—'}</div>
+          <div style={{ fontSize: 13, opacity: 0.9, marginTop: 4 }}>{range}</div>
+          <div style={{ fontSize: 13, opacity: 0.9 }}>{condition}</div>
+        </div>
+        <div style={{ display: 'flex', gap: 12 }}>
+          {forecast.length ? forecast.map((day) => {
+            const di = weatherInfo(Number(day.code))
+            const dt = new Date(`${day.date}T12:00:00`)
+            const label = dt.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '').toUpperCase()
+            return (
+              <div key={day.date} style={{ textAlign: 'center', minWidth: 52 }}>
+                <div style={{ fontSize: 11, fontWeight: 700, opacity: 0.9, letterSpacing: 0.5 }}>{label}</div>
+                <div style={{ fontSize: 20, margin: '4px 0' }} aria-hidden="true">{di.icon}</div>
+                <div style={{ fontSize: 11, fontWeight: 600 }}>{Math.round(Number(day.min))}/{Math.round(Number(day.max))}°</div>
+              </div>
+            )
+          }) : [0, 1, 2].map((i) => (
+            <div key={i} style={{ textAlign: 'center', minWidth: 52, opacity: 0.5 }}>
+              <div style={{ fontSize: 11 }}>—</div>
+              <div style={{ fontSize: 20, margin: '4px 0' }}>·</div>
+              <div style={{ fontSize: 11 }}>—</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
