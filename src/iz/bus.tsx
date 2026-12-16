@@ -195,15 +195,16 @@ export function PublicScanPage() {
   </>
 }
 
-export function BusInformation({ vehicle, staff = false, canEditPhoto = false, onPhotoChanged }: {
+export function BusInformation({ vehicle, staff = false, canEditPhoto = false, onPhotoChanged, onOwnerPhotoChanged }: {
   vehicle: IZRecord
   staff?: boolean
   canEditPhoto?: boolean
   onPhotoChanged?: (photoUrl: string | null) => void
+  onOwnerPhotoChanged?: (photoUrl: string | null) => void
 }) {
   const { t, lang, notify } = useApp()
   const [photoBusy, setPhotoBusy] = useState(false)
-  const changePhoto = async (file?: File) => {
+  const changeVehiclePhoto = async (file?: File) => {
     if (!file || photoBusy) return
     setPhotoBusy(true)
     try {
@@ -211,6 +212,46 @@ export function BusInformation({ vehicle, staff = false, canEditPhoto = false, o
       const saved = await izApi.setVehiclePhoto(Number(vehicle.id), photo)
       notify(t('bus.photoSaved'), 'success')
       onPhotoChanged?.(saved.photoUrl ?? photo)
+    } catch (reason) {
+      notify(translateError(lang, reason, 'bus.photoFail'), 'error')
+    } finally {
+      setPhotoBusy(false)
+    }
+  }
+  const removeVehiclePhoto = async () => {
+    if (photoBusy || !vehicle.photoUrl) return
+    setPhotoBusy(true)
+    try {
+      await izApi.setVehiclePhoto(Number(vehicle.id), null)
+      notify(t('bus.photoRemoved'), 'success')
+      onPhotoChanged?.(null)
+    } catch (reason) {
+      notify(translateError(lang, reason, 'bus.photoFail'), 'error')
+    } finally {
+      setPhotoBusy(false)
+    }
+  }
+  const changeOwnerPhoto = async (file?: File) => {
+    if (!file || photoBusy || !vehicle.ownerId) return
+    setPhotoBusy(true)
+    try {
+      const photo = await photoDataUrl(file)
+      const saved = await izApi.setOwnerPhoto(Number(vehicle.ownerId), photo)
+      notify(t('bus.ownerPhotoSaved'), 'success')
+      onOwnerPhotoChanged?.(saved.photoUrl ?? photo)
+    } catch (reason) {
+      notify(translateError(lang, reason, 'bus.photoFail'), 'error')
+    } finally {
+      setPhotoBusy(false)
+    }
+  }
+  const removeOwnerPhoto = async () => {
+    if (photoBusy || !vehicle.ownerId || !vehicle.proprietairePhoto) return
+    setPhotoBusy(true)
+    try {
+      await izApi.setOwnerPhoto(Number(vehicle.ownerId), null)
+      notify(t('bus.ownerPhotoRemoved'), 'success')
+      onOwnerPhotoChanged?.(null)
     } catch (reason) {
       notify(translateError(lang, reason, 'bus.photoFail'), 'error')
     } finally {
@@ -248,29 +289,64 @@ export function BusInformation({ vehicle, staff = false, canEditPhoto = false, o
             <figcaption>
               {t('bus.photoCaption')}
               {canEditPhoto && (
-                <label className="iz-btn iz-btn-outline iz-btn-sm" style={{ marginLeft: 8, cursor: 'pointer' }}>
-                  {photoBusy ? t('bus.sending') : vehicle.photoUrl ? t('bus.changePhoto') : t('bus.addPhoto')}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    capture="environment"
-                    disabled={photoBusy}
-                    hidden
-                    onChange={(event) => {
-                      const file = event.target.files?.[0]
-                      event.target.value = ''
-                      void changePhoto(file)
-                    }}
-                  />
-                </label>
+                <>
+                  <label className="iz-btn iz-btn-outline iz-btn-sm" style={{ marginLeft: 8, cursor: 'pointer' }}>
+                    {photoBusy ? t('bus.sending') : vehicle.photoUrl ? t('bus.changePhoto') : t('bus.addPhoto')}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      disabled={photoBusy}
+                      hidden
+                      onChange={(event) => {
+                        const file = event.target.files?.[0]
+                        event.target.value = ''
+                        void changeVehiclePhoto(file)
+                      }}
+                    />
+                  </label>
+                  {vehicle.photoUrl && (
+                    <button type="button" className="iz-btn iz-btn-ghost iz-btn-sm" style={{ marginLeft: 6 }} disabled={photoBusy} onClick={() => void removeVehiclePhoto()}>
+                      {t('common.remove')}
+                    </button>
+                  )}
+                </>
               )}
             </figcaption>
           </figure>
         )}
-        {staff && vehicle.proprietairePhoto && (
+        {staff && (vehicle.proprietairePhoto || (canEditPhoto && vehicle.ownerId)) && (
           <figure className="iz-photo-card">
-            <img src={mediaUrl(vehicle.proprietairePhoto, 600)} alt={t('bus.ownerPhotoAlt', { name: String(vehicle.proprietaireNom ?? '') })} loading="lazy" decoding="async" />
-            <figcaption>{t('bus.ownerPhotoCaption')}</figcaption>
+            {vehicle.proprietairePhoto
+              ? <img src={mediaUrl(vehicle.proprietairePhoto, 600)} alt={t('bus.ownerPhotoAlt', { name: String(vehicle.proprietaireNom ?? '') })} loading="lazy" decoding="async" />
+              : <div className="iz-photo-card-empty">{t('common.noPhoto')}</div>}
+            <figcaption>
+              {t('bus.ownerPhotoCaption')}
+              {canEditPhoto && vehicle.ownerId && (
+                <>
+                  <label className="iz-btn iz-btn-outline iz-btn-sm" style={{ marginLeft: 8, cursor: 'pointer' }}>
+                    {photoBusy ? t('bus.sending') : vehicle.proprietairePhoto ? t('bus.changePhoto') : t('bus.addPhoto')}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      disabled={photoBusy}
+                      hidden
+                      onChange={(event) => {
+                        const file = event.target.files?.[0]
+                        event.target.value = ''
+                        void changeOwnerPhoto(file)
+                      }}
+                    />
+                  </label>
+                  {vehicle.proprietairePhoto && (
+                    <button type="button" className="iz-btn iz-btn-ghost iz-btn-sm" style={{ marginLeft: 6 }} disabled={photoBusy} onClick={() => void removeOwnerPhoto()}>
+                      {t('common.remove')}
+                    </button>
+                  )}
+                </>
+              )}
+            </figcaption>
           </figure>
         )}
       </div>
@@ -543,6 +619,7 @@ export function BusPage({ plate }: { plate: string }) {
           staff={staff}
           canEditPhoto={staff}
           onPhotoChanged={(photoUrl) => setData({ ...data, photoUrl })}
+          onOwnerPhotoChanged={(photoUrl) => setData({ ...data, proprietairePhoto: photoUrl })}
         />
         {profilBloque && (
           <div style={{ marginTop: 14 }}>

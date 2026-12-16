@@ -329,6 +329,8 @@ export const izApi = {
   controlOwners: (q = '') => request<IZRecord[]>(`/iz/control/owners${queryString({ q })}`),
   setVehiclePhoto: (id: number, photo: string | null) =>
     send<{ photoUrl: string | null }>(`/iz/control/vehicles/${id}/photo`, 'PUT', { photo }),
+  setOwnerPhoto: (id: number, photo: string | null) =>
+    send<{ photoUrl: string | null }>(`/iz/control/owners/${id}/photo`, 'PUT', { photo }),
   impounds: () => request<IZRecord[]>('/iz/control/impounds'),
   deleteImpound: (id: number) => request<void>(`/iz/control/impounds/${id}`, { method: 'DELETE' }),
   resetImpoundCount: (id: number) =>
