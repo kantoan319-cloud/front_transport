@@ -1058,3 +1058,6 @@ html[data-theme='dark'] .iz-offline { background: rgb(245 158 11 / .2); color: r
   padding: 16px;
   min-height: 100%;
 }
+html[data-theme='dark'] .iz-admin-dash-bg {
+  background: transparent;
+}
