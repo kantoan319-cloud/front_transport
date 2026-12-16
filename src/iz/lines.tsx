@@ -1,11 +1,11 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useMemo, useState, type FormEvent } from 'react'
 import { Box, Check, LocateFixed, Pencil, Play, RefreshCw, Route, Trash2 } from 'lucide-react'
 import LazyMap from './LazyMap'
-import type { MapLine, MapPoint, MapVehiclePosition } from '../MapCanvas'
+import type { MapLine, MapPoint } from '../MapCanvas'
 import { Alert, Field, IconAction, Loading, Modal, PageHead, useApp, useAsync } from './components'
 import { izApi, type IZRecord } from './api'
 import { translateError } from './i18n'
-import { positionOnTrace, readTrace, simulationSegments, stopTrace, type TraceData, type TracePoint } from './network-map'
+import { readTrace, type TraceData, type TracePoint } from './network-map'
 import { followRoadsSafely, snapTraceToRoads } from './road-route'
 import { configuration3D } from './vue3d-config'
 
@@ -82,13 +82,6 @@ export function AdminLines() {
   const [preparation3D, setPreparation3D] = useState(false)
   const [snappingId, setSnappingId] = useState<number | null>(null)
   const [snapProgress, setSnapProgress] = useState<{ done: number; total: number } | null>(null)
-  const [simDirection, setSimDirection] = useState<DrawMode>('aller')
-  const [simSpeed, setSimSpeed] = useState(30)
-  const [simPlaying, setSimPlaying] = useState(false)
-  const [simDistance, setSimDistance] = useState(0)
-  const [simFollow, setSimFollow] = useState(false)
-  const [simFocus, setSimFocus] = useState<{ latitude: number; longitude: number; zoom: number; pitch: number; bearing: number; key: number } | null>(null)
-  const simDistanceRef = useRef(0)
 
   const stopsState = useAsync(
     () => (selectedId ? izApi.adminStops(selectedId) : Promise.resolve<IZRecord[]>([])),
@@ -119,94 +112,11 @@ export function AdminLines() {
     .sort((a, b) => a.ordre - b.ordre)
   const canView3D = Boolean(selectedLine) && positions3D.length > 1
 
-  // Simulation 2D identique à la page Carte : tracé enregistré ou, à défaut,
-  // liaisons estimées entre les arrêts de la ligne.
-  const simRecorded = useMemo(
-    () => (selectedLine ? readTrace(selectedLine.trace)[simDirection] : []),
-    [selectedLine, simDirection],
-  )
-  const simFallback = useMemo(
-    () => (selectedLine ? stopTrace(allStopsState.data ?? [], String(selectedLine.id), simDirection) : []),
-    [selectedLine, simDirection, allStopsState.data],
-  )
-  const simEstimated = simRecorded.length < 2
-  const simTrace = simEstimated ? simFallback : simRecorded
-  const simSegments = useMemo(() => simulationSegments(simTrace), [simTrace])
-  const simTotal = simSegments.length ? simSegments[simSegments.length - 1].end : 0
-  const simVehicle = useMemo<MapVehiclePosition | null>(
-    () => (simSegments.length ? positionOnTrace(simSegments, simDistance, false) : null),
-    [simSegments, simDistance],
-  )
-  const simColor = /^#[0-9a-fA-F]{6}$/.test(String(selectedLine?.couleur ?? ''))
-    ? String(selectedLine?.couleur)
-    : '#2563eb'
-  const simStatusKey = !simVehicle ? 'nmap.simUnavailable'
-    : simPlaying ? 'nmap.simRunning'
-      : simTotal > 0 && simDistance >= simTotal ? 'nmap.simFinished'
-        : simDistance > 0 ? 'nmap.simPaused'
-          : 'nmap.simReady'
-
-  useEffect(() => {
-    if (!simPlaying || !simTotal) return
-    let frame = 0
-    let previous = 0
-    const advance = (time: number) => {
-      if (!previous || document.hidden) {
-        previous = time
-        frame = requestAnimationFrame(advance)
-        return
-      }
-      const elapsed = time - previous
-      if (elapsed >= 1000 / 30) {
-        previous = time
-        const distance = Math.min(simTotal, simDistanceRef.current
-          + Math.min(elapsed, 250) / 1000 * (simSpeed / 3.6))
-        simDistanceRef.current = distance
-        setSimDistance(distance)
-        if (distance >= simTotal) {
-          setSimPlaying(false)
-          return
-        }
-      }
-      frame = requestAnimationFrame(advance)
-    }
-    frame = requestAnimationFrame(advance)
-    return () => cancelAnimationFrame(frame)
-  }, [simPlaying, simSegments, simTotal, simSpeed])
-
-  function focusSim(position: { latitude: number; longitude: number }) {
-    setMapCenter({ latitude: position.latitude, longitude: position.longitude })
-    setMapZoom(17)
-    setSimFocus((current) => ({
-      latitude: position.latitude, longitude: position.longitude, zoom: 17, pitch: 0,
-      bearing: 0, key: (current?.key ?? 0) + 1,
-    }))
-  }
-
-  function toggleSim() {
-    if (simPlaying) { setSimPlaying(false); return }
-    if (!simVehicle) return
-    const finished = simDistanceRef.current >= simTotal
-    if (finished) {
-      simDistanceRef.current = 0
-      setSimDistance(0)
-    }
-    const position = finished ? positionOnTrace(simSegments, 0, false) : simVehicle
-    if (position) focusSim(position)
-    setSimPlaying(true)
-  }
-
-  function resetSim() {
-    setSimPlaying(false)
-    simDistanceRef.current = 0
-    setSimDistance(0)
-  }
-
-  // Changer de ligne remet la simulation à zéro.
   function selectLine(id: number | null) {
-    resetSim()
     setSelectedId(id)
   }
+
+
 
   const cleTrace3D = selectedLine
     ? `${selectedLine.id}|${positions3D.length}|${positions3D[0]?.join(',') ?? ''}|${positions3D[positions3D.length - 1]?.join(',') ?? ''}`
@@ -259,9 +169,8 @@ export function AdminLines() {
         if (points.length > 1) result.push({ key: `ligne-${line.id}-${sens}`, color, points })
       }
     }
-    if (simTotal > 0) result.push({ key: 'simulation', color: '#7c3aed', points: simTrace })
     return result
-  }, [lines, selectedLine, showAllLines, simTotal, simTrace])
+  }, [lines, selectedLine, showAllLines])
 
   const mapPoints = useMemo<MapPoint[]>(() => {
     if (!showStops) return []
@@ -670,51 +579,15 @@ export function AdminLines() {
             <button className="iz-btn iz-btn-ghost iz-btn-sm" onClick={() => { selectLine(null); setShowAllLines(true); setShowStops(true); setMapBasemap('plan') }}>{t('lines.reset')}</button>
           </div>
         </div>
-        <div className="iz-flex iz-wrap" style={{ gap: 12, alignItems: 'flex-end', marginTop: 12 }}>
-          <label className="iz-field">
-            <span className="iz-label">{t('nmap.directionLabel')}</span>
-            <select className="iz-select" value={simDirection} disabled={!selectedLine} onChange={(event) => { resetSim(); setSimDirection(event.target.value as DrawMode) }}>
-              <option value="aller">{t('nmap.outbound')}</option>
-              <option value="retour">{t('nmap.return')}</option>
-            </select>
-          </label>
-          <label className="iz-field">
-            <span className="iz-label">{t('nmap.speedLabel')}</span>
-            <select className="iz-select" value={simSpeed} onChange={(event) => setSimSpeed(Number(event.target.value))}>
-              {[10, 20, 30, 45, 60, 90].map((speed) => <option key={speed} value={speed}>{speed} km/h</option>)}
-            </select>
-          </label>
-          <button type="button" className="iz-btn iz-btn-primary iz-btn-sm" disabled={!simVehicle} onClick={toggleSim}>
-            {simPlaying ? t('nmap.pause') : simTotal > 0 && simDistance >= simTotal ? t('nmap.replay') : simDistance > 0 ? t('nmap.resume') : t('nmap.play')}
-          </button>
-          <button type="button" className="iz-btn iz-btn-outline iz-btn-sm" disabled={!simVehicle} onClick={resetSim}>{t('nmap.reset')}</button>
-          <label className="iz-check-row">
-            <input type="checkbox" checked={simFollow} disabled={!simVehicle} onChange={(event) => setSimFollow(event.target.checked)} />
-            <span>{t('nmap.followSim')}</span>
-          </label>
-        </div>
-        {simVehicle ? (
-          <div style={{ marginTop: 8 }}>
-            <progress aria-label={t('nmap.progressAria')} value={Math.min(simDistance, simTotal)} max={simTotal} style={{ width: '100%', accentColor: '#7c3aed' }} />
-            <p className="iz-small iz-muted" style={{ margin: '4px 0 0' }}>
-              {t(simStatusKey)} · {Math.round(Math.min(1, simDistance / simTotal) * 100)} % · {(simTotal / 1000).toFixed(1)} km · {t('nmap.speed', { speed: simSpeed })}
-            </p>
-          </div>
-        ) : (
-          <p className="iz-small iz-muted" style={{ margin: '8px 0 0' }} role="status">
-            {selectedLine ? t('nmap.traceMissing', { direction: simDirection === 'aller' ? t('nmap.outbound') : t('nmap.return') }) : t('nmap.chooseLineDirection')}
-          </p>
-        )}
         <div className="iz-map-layout" style={{ marginTop: 12 }}>
           <div className="iz-map-box" id="lines-map">
             <LazyMap
               points={mapPoints}
               lines={mapLines}
-              vehicle={simVehicle}
-              vehicleColor={simColor}
-              follow={simFollow && Boolean(simVehicle)}
+              vehicle={null}
+              follow={false}
               terrain
-              focus={simFocus}
+              focus={null}
               selectedKey=""
               center={mapCenter}
               zoom={mapZoom}
@@ -727,13 +600,6 @@ export function AdminLines() {
               zoomLabels={{ group: t('map.zoomGroup'), zoomIn: t('map.zoomIn'), zoomOut: t('map.zoomOut') }}
               mapLabel={t('map.canvasAria')}
             />
-            {simVehicle && (
-              <div className="iz-card iz-small" style={{ position: 'absolute', top: 12, left: 12, zIndex: 2, padding: '8px 12px', maxWidth: 'calc(100% - 70px)', pointerEvents: 'none' }}>
-                <strong>{t('nmap.simOverlay', { status: t(simStatusKey) })}</strong>
-                <span style={{ display: 'block' }}>{String(selectedLine?.nom ?? selectedLine?.code ?? t('nmap.lineFallback'))} · {simDirection === 'aller' ? t('nmap.outbound') : t('nmap.return')}</span>
-                <span className="iz-muted">{simEstimated ? t('nmap.simEstimated') : t('nmap.simNoGps')}</span>
-              </div>
-            )}
           </div>
           <aside>
             <h3 className="iz-map-section-title">{selectedLine ? String(selectedLine.nom) : t('search.allLines')}</h3>

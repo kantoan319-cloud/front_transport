@@ -4,7 +4,7 @@ import {
   Play, Satellite, Siren, Target, Users,
 } from 'lucide-react'
 import LazyMap from './LazyMap'
-import type { MapLine, MapPoint, MapVehiclePosition } from '../MapCanvas'
+import type { MapLine, MapPoint } from '../MapCanvas'
 import { useApp, useAsync } from './components'
 import { translateValue } from './i18n'
 import { izApi, type IZControllerPosition, type IZRecord } from './api'
@@ -75,15 +75,6 @@ function distanceMeters(a: TracePoint, b: TracePoint): number {
   return 6371000 * 2 * Math.asin(Math.sqrt(Math.min(1, h)))
 }
 
-function bearingBetween(a: TracePoint, b: TracePoint): number {
-  const radians = Math.PI / 180
-  const longitude = (b.longitude - a.longitude) * radians
-  const y = Math.sin(longitude) * Math.cos(b.latitude * radians)
-  const x = Math.cos(a.latitude * radians) * Math.sin(b.latitude * radians)
-    - Math.sin(a.latitude * radians) * Math.cos(b.latitude * radians) * Math.cos(longitude)
-  return (Math.atan2(y, x) / radians + 360) % 360
-}
-
 function nearestIndex(points: TracePoint[], target: TracePoint): number {
   let best = 0
   let distance = Number.POSITIVE_INFINITY
@@ -94,38 +85,9 @@ function nearestIndex(points: TracePoint[], target: TracePoint): number {
   return best
 }
 
-const SIMULATION_SPEED_KMH = 30
 // Un contrôleur dont la dernière position date de plus de 5 min est hors ligne.
 const ONLINE_MS = 5 * 60_000
 const POSITIONS_REFRESH_MS = 15_000
-
-export type SimulationSegment = { from: TracePoint; to: TracePoint; start: number; end: number; bearing: number }
-
-export function simulationSegments(points: TracePoint[]): SimulationSegment[] {
-  const segments: SimulationSegment[] = []
-  let distance = 0
-  for (let index = 1; index < points.length; index += 1) {
-    const from = points[index - 1]
-    const to = points[index]
-    const length = distanceMeters(from, to)
-    if (length === 0) continue
-    segments.push({ from, to, start: distance, end: distance + length, bearing: bearingBetween(from, to) })
-    distance += length
-  }
-  return segments
-}
-
-export function positionOnTrace(segments: SimulationSegment[], distance: number, headlights: boolean): MapVehiclePosition | null {
-  const segment = segments.find((item) => item.end > distance) ?? segments[segments.length - 1]
-  if (!segment) return null
-  const progress = Math.max(0, Math.min(1, (distance - segment.start) / (segment.end - segment.start)))
-  return {
-    latitude: segment.from.latitude + (segment.to.latitude - segment.from.latitude) * progress,
-    longitude: segment.from.longitude + (segment.to.longitude - segment.from.longitude) * progress,
-    bearing: segment.bearing,
-    headlights,
-  }
-}
 
 type Layer = 'lignes' | 'arrets' | 'vehicules' | 'incidents' | 'controleurs'
 type MapFocus = TracePoint & { zoom: number; pitch: number; bearing: number; key: number }
@@ -140,12 +102,6 @@ export function NetworkMap() {
   const [night, setNight] = useState(false)
   const [focus, setFocus] = useState<MapFocus | null>(null)
   const [simulationLineId, setSimulationLineId] = useState('')
-  const [direction, setDirection] = useState<keyof TraceData>('aller')
-  const [playing, setPlaying] = useState(false)
-  const [follow, setFollow] = useState(true)
-  const [simulationDistance, setSimulationDistance] = useState(0)
-  const [speedKmh, setSpeedKmh] = useState(SIMULATION_SPEED_KMH)
-  const distanceRef = useRef(0)
   const [query, setQuery] = useState('')
   const [departure, setDeparture] = useState('')
   const [arrival, setArrival] = useState('')
@@ -203,54 +159,11 @@ export function NetworkMap() {
     .sort((a, b) => a.ordre - b.ordre)
     .map((arret) => ({ ordre: arret.ordre, nom: arret.nom, position: [arret.position[0] as number, arret.position[1] as number] as [number, number], retour: false })),
   [stops, vue3dLineId])
-  // Le vehicule simule reprend la couleur de sa ligne.
-  const simulationLineColor = /^#[0-9a-fA-F]{6}$/.test(String(simulationLine?.couleur ?? ''))
-    ? String(simulationLine?.couleur)
-    : '#2563eb'
-  const recordedTrace = useMemo(() => readTrace(simulationLine?.trace)[direction], [simulationLine, direction])
-  const fallbackTrace = useMemo(
-    () => (simulationLine ? stopTrace(stops, String(simulationLine.id), direction) : []),
-    [stops, simulationLine, direction],
-  )
-  const estimatedTrace = recordedTrace.length < 2 && fallbackTrace.length > 1
-  const simulationTrace = estimatedTrace ? fallbackTrace : recordedTrace
-  const segments = useMemo(() => simulationSegments(simulationTrace), [simulationTrace])
-  const totalDistance = segments[segments.length - 1]?.end ?? 0
-  const simulatedVehicle = useMemo(
-    () => positionOnTrace(segments, simulationDistance, night),
-    [segments, simulationDistance, night],
-  )
-  const simulationStatusKey = !simulatedVehicle ? 'nmap.simUnavailable'
-    : playing ? 'nmap.simRunning' : simulationDistance >= totalDistance ? 'nmap.simFinished' : simulationDistance > 0 ? 'nmap.simPaused' : 'nmap.simReady'
-
-  useEffect(() => {
-    if (!playing || totalDistance === 0) return
-    let frame = 0
-    let previous = 0
-    const advance = (time: number) => {
-      // Pas de rattrapage du trajet lorsque l'onglet revient au premier plan.
-      if (!previous || document.hidden) {
-        previous = time
-        frame = requestAnimationFrame(advance)
-        return
-      }
-      const elapsed = time - previous
-      if (elapsed >= 1000 / 30) {
-        previous = time
-        const distance = Math.min(totalDistance, distanceRef.current
-          + Math.min(elapsed, 250) / 1000 * (speedKmh / 3.6))
-        distanceRef.current = distance
-        setSimulationDistance(distance)
-        if (distance >= totalDistance) {
-          setPlaying(false)
-          return
-        }
-      }
-      frame = requestAnimationFrame(advance)
-    }
-    frame = requestAnimationFrame(advance)
-    return () => cancelAnimationFrame(frame)
-  }, [playing, segments, totalDistance, speedKmh])
+  const canOpen3D = useMemo(() => {
+    if (!simulationLine) return false
+    const trace = readTrace(simulationLine.trace)
+    return trace.aller.length > 1 || stopTrace(stops, String(simulationLine.id), 'aller').length > 1
+  }, [simulationLine, stops])
 
   useEffect(() => () => {
     if (geoWatchRef.current !== null) navigator.geolocation.clearWatch(geoWatchRef.current)
@@ -313,31 +226,6 @@ export function NetworkMap() {
     }))
   }
 
-  function toggleSimulation() {
-    if (playing) { setPlaying(false); return }
-    if (!simulatedVehicle) return
-    const finished = distanceRef.current >= totalDistance
-    if (finished) {
-      distanceRef.current = 0
-      setSimulationDistance(0)
-    }
-    const position = finished ? positionOnTrace(segments, 0, night)! : simulatedVehicle
-    focusMap(position, 17.5, follow ? position.bearing : 0)
-    setPlaying(true)
-  }
-
-  function clearSimulation() {
-    setPlaying(false)
-    distanceRef.current = 0
-    setSimulationDistance(0)
-  }
-
-  function resetSimulation() {
-    clearSimulation()
-    const position = positionOnTrace(segments, 0, night)
-    if (position) focusMap(position, 17.5, follow ? position.bearing : 0)
-  }
-
   const mapLines = useMemo<MapLine[]>(() => {
     const result: MapLine[] = []
     if (layers.lignes) {
@@ -354,11 +242,8 @@ export function NetworkMap() {
     if (route.length > 1) {
       result.push({ key: 'itineraire', color: '#dc2626', points: route })
     }
-    if (totalDistance > 0) {
-      result.push({ key: 'simulation', color: '#7c3aed', points: simulationTrace })
-    }
     return result
-  }, [layers.lignes, lines, route, simulationTrace, totalDistance])
+  }, [layers.lignes, lines, route])
 
   const points = useMemo<MapPoint[]>(() => {
     const result: MapPoint[] = []
@@ -468,7 +353,6 @@ export function NetworkMap() {
         // Respecter le sens enregistre, sans inverser ni inventer de segments.
         if (debut >= fin) continue
         setRoute(path.slice(debut, fin + 1))
-        setFollow(false)
         focusMap(path[debut], 15)
         setRouteStatus(t('nmap.routeFound', {
           line: String(line.nom ?? line.code ?? t('nmap.lineFallback')),
@@ -487,7 +371,6 @@ export function NetworkMap() {
       return
     }
     if (maPosition) {
-      setFollow(false)
       focusMap(maPosition, 16)
       return
     }
@@ -501,7 +384,6 @@ export function NetworkMap() {
         setGeoStatus('map.geoFound')
         if (!geoCentredRef.current) {
           geoCentredRef.current = true
-          setFollow(false)
           focusMap(point, 16)
         }
       },
@@ -554,7 +436,7 @@ export function NetworkMap() {
             const nextMode = viewMode === '2d' ? '3d' : '2d'
             setViewMode(nextMode)
             setFocus((current) => ({ ...center, zoom, pitch: nextMode === '3d' ? 55 : 0,
-              bearing: follow && simulatedVehicle ? simulatedVehicle.bearing : 0, key: (current?.key ?? 0) + 1 }))
+              bearing: 0, key: (current?.key ?? 0) + 1 }))
           }}>
             <Box size={15} /> {viewMode.toUpperCase()}
           </button>
@@ -569,9 +451,8 @@ export function NetworkMap() {
           <LazyMap
             points={points}
             lines={mapLines}
-            vehicle={simulatedVehicle}
-            vehicleColor={simulationLineColor}
-            follow={follow && Boolean(simulatedVehicle)}
+            vehicle={null}
+            follow={false}
             terrain
             focus={focus}
             selectedKey=""
@@ -593,83 +474,35 @@ export function NetworkMap() {
             zoomLabels={{ group: t('map.zoomGroup'), zoomIn: t('map.zoomIn'), zoomOut: t('map.zoomOut') }}
             mapLabel={t('map.canvasAria')}
           />
-          {simulatedVehicle && (
-            <div className="iz-card iz-small" style={{ position: 'absolute', top: 12, left: 12, zIndex: 2, padding: '8px 12px', maxWidth: 'calc(100% - 70px)', pointerEvents: 'none' }}>
-              <strong>{t('nmap.simOverlay', { status: t(simulationStatusKey) })}</strong>
-              <span style={{ display: 'block' }}>{String(simulationLine?.nom ?? simulationLine?.code ?? t('nmap.lineFallback'))} · {direction === 'aller' ? t('nmap.outbound') : t('nmap.return')}</span>
-              <span className="iz-muted">{estimatedTrace ? t('nmap.simEstimated') : t('nmap.simNoGps')}</span>
-            </div>
-          )}
         </div>
 
         <aside className="iz-card iz-citizen-map-panel">
           <h3 className="iz-map-section-title" style={{ marginTop: 0 }}>{t('nmap.simTitle')}</h3>
-          <p className="iz-small iz-muted">
-            {t('nmap.simIntro')}
-          </p>
           <div className="iz-form-grid">
             <label className="iz-field full">
               <span className="iz-label">{t('nmap.simLineLabel')}</span>
-              <select className="iz-input" value={simulationLineId} disabled={linesLoading || !lines?.length} onChange={(event) => { clearSimulation(); setSimulationLineId(event.target.value) }}>
+              <select className="iz-input" value={simulationLineId} disabled={linesLoading || !lines?.length} onChange={(event) => setSimulationLineId(event.target.value)}>
                 <option value="">{t('nmap.chooseLine')}</option>
                 {sortedLines.map((line) => (
                   <option key={line.id} value={String(line.id)}>{String(line.nom ?? line.code ?? t('nmap.lineFallback'))}</option>
                 ))}
               </select>
             </label>
-            <label className="iz-field full">
-              <span className="iz-label">{t('nmap.directionLabel')}</span>
-              <select className="iz-input" value={direction} disabled={!simulationLine} onChange={(event) => { clearSimulation(); setDirection(event.target.value as keyof TraceData) }}>
-                <option value="aller">{t('nmap.outbound')}</option>
-                <option value="retour">{t('nmap.return')}</option>
-              </select>
-            </label>
-            <label className="iz-field full">
-              <span className="iz-label">{t('nmap.speedLabel')}</span>
-              <select className="iz-input" value={speedKmh} onChange={(event) => setSpeedKmh(Number(event.target.value))}>
-                {[10, 20, 30, 45, 60, 90].map((speed) => (
-                  <option key={speed} value={speed}>{speed} km/h</option>
-                ))}
-              </select>
-            </label>
           </div>
-          {!simulatedVehicle && (
+          {!simulationLine && (
             <p className="iz-small iz-muted" role="status">
               {linesLoading ? t('nmap.loadingLines') : linesError ? t('nmap.linesUnavailable', { error: linesError })
-                : !lines?.length ? t('nmap.noLines') : !simulationLine ? t('nmap.chooseLineDirection')
-                  : t('nmap.traceMissing', { direction: direction === 'aller' ? t('nmap.outbound') : t('nmap.return') })}
+                : !lines?.length ? t('nmap.noLines') : t('nmap.chooseLineDirection')}
             </p>
           )}
           <div className="iz-flex iz-wrap" style={{ marginTop: 12 }}>
-            <button className="iz-btn iz-btn-primary iz-btn-sm" disabled={!simulatedVehicle} onClick={toggleSimulation}>
-              {playing ? t('nmap.pause') : simulationDistance >= totalDistance && totalDistance > 0 ? t('nmap.replay') : simulationDistance > 0 ? t('nmap.resume') : t('nmap.play')}
-            </button>
-            <button className="iz-btn iz-btn-outline iz-btn-sm" disabled={!simulatedVehicle} onClick={resetSimulation}>{t('nmap.reset')}</button>
-          </div>
-          <div className="iz-flex iz-wrap" style={{ marginTop: 8 }}>
-            <button className="iz-btn iz-btn-outline iz-btn-sm" disabled={!simulatedVehicle || preparation3D} onClick={() => void ouvrirVue3D(false)}>
+            <button className="iz-btn iz-btn-outline iz-btn-sm" disabled={!canOpen3D || preparation3D} onClick={() => void ouvrirVue3D(false)}>
               <Box size={15} aria-hidden="true" /> {t('map.view3d')}
             </button>
-            <button className="iz-btn iz-btn-primary iz-btn-sm" disabled={!simulatedVehicle || preparation3D} onClick={() => void ouvrirVue3D(true)}>
+            <button className="iz-btn iz-btn-primary iz-btn-sm" disabled={!canOpen3D || preparation3D} onClick={() => void ouvrirVue3D(true)}>
               <Play size={15} aria-hidden="true" /> {t('nmap.simulate3d')}
             </button>
           </div>
-          {simulatedVehicle && (
-            <div style={{ marginTop: 10 }}>
-              <progress aria-label={t('nmap.progressAria')} value={Math.min(simulationDistance, totalDistance)} max={totalDistance} style={{ width: '100%', accentColor: '#7c3aed' }} />
-              <p className="iz-small iz-muted" style={{ margin: '4px 0' }}>
-                {t(simulationStatusKey)} · {Math.round(Math.min(1, simulationDistance / totalDistance) * 100)} % · {(totalDistance / 1000).toFixed(1)} km
-                <br />{t('nmap.speed', { speed: speedKmh })}
-              </p>
-            </div>
-          )}
-          <label className="iz-check-row">
-            <input type="checkbox" checked={follow} disabled={!simulatedVehicle} onChange={(event) => {
-              setFollow(event.target.checked)
-              if (event.target.checked && simulatedVehicle) focusMap(simulatedVehicle, 17.5, simulatedVehicle.bearing)
-            }} />
-            <span>{t('nmap.followSim')}</span>
-          </label>
           {basemap === 'satellite' && <p className="iz-small iz-muted">{t('nmap.satelliteNote')}</p>}
 
           <datalist id="iz-arrets">
@@ -694,7 +527,6 @@ export function NetworkMap() {
                       const latitude = toNumber(agent.latitude)
                       const longitude = toNumber(agent.longitude)
                       if (latitude !== null && longitude !== null) {
-                        setFollow(false)
                         focusMap({ latitude, longitude }, 16)
                       }
                       setAgentOpen(Number(agent.id))
@@ -714,7 +546,6 @@ export function NetworkMap() {
                     const latitude = toNumber(stop.latitude)
                     const longitude = toNumber(stop.longitude)
                     if (latitude !== null && longitude !== null) {
-                      setFollow(false)
                       focusMap({ latitude, longitude }, 16)
                     }
                   }}>
@@ -808,7 +639,6 @@ export function NetworkMap() {
             <span><i style={{ background: '#2563eb' }} /> {t('nmap.stopFallback')}</span>
             <span><i style={{ background: '#dc2626' }} /> {t('nmap.itineraryLegend')}</span>
             <span><i style={{ background: '#64748b' }} /> {t('map.legendRegistered')}</span>
-            <span><i style={{ background: '#7c3aed' }} /> {t('nmap.simLegend')}</span>
             <span><i style={{ background: '#f59e0b' }} /> {t('map.legendIncident')}</span>
             <span><i style={{ background: '#0ea5e9' }} /> {t('map.myPosition')}</span>
             {staff && <span><i style={{ background: '#059669' }} /> {t('nmap.controllersTitle')}</span>}
