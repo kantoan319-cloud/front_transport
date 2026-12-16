@@ -52,6 +52,8 @@ const dictionary: Record<string, Entry> = {
   'common.delete': { fr: 'Supprimer', mg: 'Fafana' },
   'common.edit': { fr: 'Modifier', mg: 'Ovaina' },
   'common.view': { fr: 'Voir', mg: 'Hijery' },
+  'common.back': { fr: 'Retour', mg: 'Hiverina' },
+  'common.refresh': { fr: 'Actualiser', mg: 'Havaozina' },
   'common.add': { fr: 'Ajouter', mg: 'Ampiana' },
   'common.close': { fr: 'Fermer', mg: 'Akimpio' },
   'common.all': { fr: 'Tous', mg: 'Rehetra' },
