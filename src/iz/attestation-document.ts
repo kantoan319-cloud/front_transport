@@ -124,7 +124,7 @@ export function buildAttestationHtml(
       * { box-sizing: border-box; }
       html, body { margin: 0; padding: 0; }
       body { font-family: "Times New Roman", Times, serif; color: #000; font-size: 11pt; background: #fff; }
-      .att-sheet { position: relative; width: 210mm; min-height: 296mm; padding: 10mm 5mm 10mm 15mm; overflow: hidden; border: 0.3mm solid #000; }
+      .att-sheet { position: relative; width: 210mm; min-height: 296mm; padding: 10mm 5mm 10mm 15mm; overflow: hidden; }
       .att-photo { position: absolute; top: 6.8mm; right: 5mm; width: 40mm; height: 40mm; border: 1pt solid #000; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
       .att-photo img { display: block; max-width: 38.4mm; max-height: 38.4mm; width: auto; height: auto; object-fit: contain; }
       .att-top { text-align: center; line-height: 3.6mm; }
@@ -134,7 +134,7 @@ export function buildAttestationHtml(
       .att-number { margin-top: 2.12mm; font-size: 10pt; line-height: 4.9mm; }
       .att-number strong { font-size: 13pt; font-weight: 700; }
       .att-right { flex: 1; min-width: 0; font-size: 14pt; font-weight: 700; line-height: 8.52mm; }
-      .att-title { margin: 0; text-align: center; font-size: 14pt; font-weight: 700; line-height: 5.68mm; border-bottom: 0.3mm solid #000; padding-bottom: 1mm; }
+      .att-title { margin: 0; text-align: center; font-size: 14pt; font-weight: 700; line-height: 5.68mm; }
       .att-body { margin: 0; }
       .att-body p, .att-exam { margin: 0; line-height: 5.6mm; }
       .att-row { display: flex; align-items: baseline; line-height: 5.6mm; }
@@ -297,11 +297,6 @@ export async function downloadAttestationDocument(
   const cinTabX = left + 60
   const photoBox = { x: 165, y: 6.8, w: 40, h: 40 }
 
-  // Bordure fine autour de la page pour un aspect officiel.
-  doc.setDrawColor(0, 0, 0)
-  doc.setLineWidth(0.3)
-  doc.rect(5, 5, 200, 287)
-
   // Cadre photo en haut à droite (identique au rectangle vert du modèle Word).
   doc.setFillColor(255, 255, 255)
   doc.setDrawColor(0, 0, 0)
@@ -405,8 +400,6 @@ export async function downloadAttestationDocument(
   doc.setFont('times', 'bold')
   doc.setFontSize(14)
   doc.text('ATTESTATION PROVISOIRE', center, titleY, { align: 'center' })
-  doc.setLineWidth(0.3)
-  doc.line(left, titleY + 2, right, titleY + 2)
 
   const lineHeight = 5.6
   let by = titleY + 11.5
