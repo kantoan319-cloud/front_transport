@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { Download, Eye, ImagePlus, Plus, Printer, RefreshCw, TriangleAlert } from 'lucide-react'
+import { Download, Eye, ImagePlus, Pencil, Plus, Printer, RefreshCw, TriangleAlert } from 'lucide-react'
 import { izApi } from './api'
 import type { IZRecord } from './api'
 import {
@@ -107,6 +107,7 @@ export function AdminAttestations() {
   const [busQuery, setBusQuery] = useState('')
   const [busy, setBusy] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
+  const [editingId, setEditingId] = useState<number | null>(null)
   const [createType, setCreateType] = useState<AttestationType>('capacite')
   const [form, setForm] = useState<Record<string, string>>({})
   const [formPhoto, setFormPhoto] = useState<string | null>(null)
@@ -175,8 +176,35 @@ export function AdminAttestations() {
   }
 
   const openCreate = (kind: AttestationType) => {
+    setEditingId(null)
     setCreateType(kind)
     setForm({})
+    setFormPhoto(null)
+    setCreateOpen(true)
+  }
+
+  const openEdit = (row: IZRecord) => {
+    setEditingId(Number(row.id))
+    setCreateType(type)
+    setForm({
+      numeroAttestation: String(row.numero_attestation || row.numero_attestation_receveur || ''),
+      numeroCertificat: String(row.numero_certificat || ''),
+      numeroAttestationReceveur: String(row.numero_attestation_receveur || ''),
+      nom: String(row.nom || ''),
+      prenoms: String(row.prenoms || ''),
+      dateNaissance: dateOnly(row.date_naissance),
+      lieuNaissance: String(row.lieu_naissance || ''),
+      permisNumero: String(row.permis_numero || ''),
+      permisCategorie: String(row.permis_categorie || ''),
+      permisDelivreLe: dateOnly(row.permis_delivre_le),
+      permisDelivreLieu: String(row.permis_delivre_lieu || ''),
+      cin: String(row.cin || ''),
+      cinDelivreeLe: dateOnly(row.cin_delivree_le),
+      cinDelivreeLieu: String(row.cin_delivree_lieu || ''),
+      dateExamen: dateOnly(row.date_examen),
+      valableJusquau: dateOnly(row.valable_jusquau),
+      remarque: String(row.remarque || ''),
+    })
     setFormPhoto(null)
     setCreateOpen(true)
   }
@@ -191,10 +219,16 @@ export function AdminAttestations() {
         if (value) payload[key] = value
       }
       if (formPhoto) payload.photo = formPhoto
-      await izApi.createAttestation(createType, payload)
-      notify(t('att.created'), 'success')
+      if (editingId != null) {
+        await izApi.updateAttestation(createType, editingId, payload)
+        notify(t('att.edited'), 'success')
+      } else {
+        await izApi.createAttestation(createType, payload)
+        notify(t('att.created'), 'success')
+      }
       setCreateOpen(false)
-      if (createType !== type) {
+      setEditingId(null)
+      if (createType !== type && editingId == null) {
         setData(null)
         setUnlinkedOnly(false)
         setStatus('')
@@ -203,7 +237,7 @@ export function AdminAttestations() {
         await reload()
       }
     } catch (reason) {
-      notify(translateError(lang, reason, 'att.createFailed'), 'error')
+      notify(translateError(lang, reason, editingId != null ? 'att.editFailed' : 'att.createFailed'), 'error')
     } finally {
       setSaving(false)
     }
@@ -461,6 +495,7 @@ export function AdminAttestations() {
                   {t('att.unlink')}
                 </button>
               )}
+              <IconAction label={t('common.edit')} onClick={() => openEdit(row)}><Pencil size={15} /></IconAction>
               <IconAction label={t('att.renew')} onClick={() => openRenew(row)}><RefreshCw size={15} /></IconAction>
               <IconAction label={t('att.print')} onClick={() => printRow(row)}><Printer size={15} /></IconAction>
               <IconAction label={t('att.downloadPdf')} onClick={() => void downloadRow(row)}><Download size={15} /></IconAction>
@@ -686,8 +721,10 @@ export function AdminAttestations() {
       {createOpen && (
         <Modal
           wide
-          title={t('att.newTitle', { type: t(typeKey(createType)) })}
-          onClose={() => { if (!saving) setCreateOpen(false) }}
+          title={editingId != null
+            ? t('att.editTitle', { type: t(typeKey(createType)) })
+            : t('att.newTitle', { type: t(typeKey(createType)) })}
+          onClose={() => { if (!saving) { setCreateOpen(false); setEditingId(null) } }}
           footer={
             <>
               <button className="iz-btn iz-btn-outline" disabled={saving} onClick={() => setCreateOpen(false)}>

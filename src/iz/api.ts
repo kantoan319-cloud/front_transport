@@ -403,6 +403,8 @@ export const izApi = {
     send<IZRecord>(`/iz/admin/attestations/${type}/${id}/link`, 'PATCH', { vehicleId }),
   createAttestation: (type: 'capacite' | 'receveur', data: IZRecord) =>
     send<IZRecord>(`/iz/admin/attestations/${type}`, 'POST', data),
+  updateAttestation: (type: 'capacite' | 'receveur', id: number, data: IZRecord) =>
+    send<IZRecord>(`/iz/admin/attestations/${type}/${id}`, 'PATCH', data),
   renewAttestation: (type: 'capacite' | 'receveur', id: number, valableJusquau: string) =>
     send<IZRecord>(`/iz/admin/attestations/${type}/${id}/renew`, 'POST', { valableJusquau }),
   setAttestationPhoto: (type: 'capacite' | 'receveur', id: number, photo: string | null) =>
