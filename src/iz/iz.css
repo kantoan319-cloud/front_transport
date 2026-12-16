@@ -1054,10 +1054,10 @@ html[data-theme='dark'] .iz-offline { background: rgb(245 158 11 / .2); color: r
 
 .iz-admin-dash-bg {
   background-color: #ffffff;
-  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPScyODAnIGhlaWdodD0nMTQwJyB2aWV3Qm94PScwIDAgMjgwIDE0MCc+CiAgPHBhdGggZD0nTSAwLDE0MCBBIDE0MCwxNDAgMCAwLDEgMjgwLDE0MCBaJyBmaWxsPSdyZ2JhKDM0LDEzOSw4NCwwLjEzKScvPgo8L3N2Zz4K"), linear-gradient(135deg, #ffffff 0%, #e8f5e9 40%, #a5d6a7 100%);
+  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc0MDAnIGhlaWdodD0nMjAwJyB2aWV3Qm94PScwIDAgNDAwIDIwMCc+CiAgPHBhdGggZD0nTSAwLDIwMCBBIDIwMCwyMDAgMCAwLDEgNDAwLDIwMCBaJyBmaWxsPSdyZ2JhKDM0LDEzOSw4NCwwLjE2KScvPgo8L3N2Zz4K"), linear-gradient(135deg, #ffffff 0%, #e8f5e9 40%, #a5d6a7 100%);
   background-repeat: no-repeat, no-repeat;
   background-position: top right, center;
-  background-size: 280px 140px, cover;
+  background-size: 400px 200px, cover;
   border-radius: 12px;
   padding: 16px;
   min-height: 100%;
