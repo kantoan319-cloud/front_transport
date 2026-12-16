@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Eye } from 'lucide-react'
+import { Download, Eye, Printer } from 'lucide-react'
 import { izApi } from './api'
 import type { IZRecord } from './api'
 import {
@@ -8,6 +8,7 @@ import {
 import { translateError, translateValue } from './i18n'
 import { DataTable } from './DataTable'
 import { attestationState } from './attestation-utils'
+import { downloadAttestationDocument, printAttestationDocument } from './attestation-document'
 
 type AttestationType = 'capacite' | 'receveur'
 
@@ -128,6 +129,18 @@ export function AdminAttestations() {
       notify(translateError(lang, reason, 'att.linkFailed'), 'error')
     } finally {
       setBusy(false)
+    }
+  }
+
+  const printRow = (row: IZRecord) => {
+    if (!printAttestationDocument(type, row)) notify(t('att.printBlocked'), 'error')
+  }
+
+  const downloadRow = async (row: IZRecord) => {
+    try {
+      await downloadAttestationDocument(type, row)
+    } catch (reason) {
+      notify(translateError(lang, reason, 'att.pdfFailed'), 'error')
     }
   }
 
@@ -279,6 +292,8 @@ export function AdminAttestations() {
                   {t('att.unlink')}
                 </button>
               )}
+              <IconAction label={t('att.print')} onClick={() => printRow(row)}><Printer size={15} /></IconAction>
+              <IconAction label={t('att.downloadPdf')} onClick={() => void downloadRow(row)}><Download size={15} /></IconAction>
               <IconAction label={t('common.details')} onClick={() => setDetail(row)}><Eye size={15} /></IconAction>
             </div>
           )}
@@ -381,7 +396,15 @@ export function AdminAttestations() {
         <Modal
           title={t('att.detailsTitle', { type: t(typeKey(type)) })}
           onClose={() => setDetail(null)}
-          footer={<button className="iz-btn iz-btn-outline" onClick={() => setDetail(null)}>{t('att.close')}</button>}
+          footer={<>
+            <button className="iz-btn iz-btn-outline" onClick={() => setDetail(null)}>{t('att.close')}</button>
+            <button className="iz-btn iz-btn-outline" onClick={() => printRow(detail)}>
+              <Printer size={15} aria-hidden="true" /> {t('att.print')}
+            </button>
+            <button className="iz-btn iz-btn-primary" onClick={() => void downloadRow(detail)}>
+              <Download size={15} aria-hidden="true" /> {t('att.downloadPdf')}
+            </button>
+          </>}
         >
           <div className="iz-detail-grid">
             {detailFields(type, detail, t).map(([label, value]) => {
