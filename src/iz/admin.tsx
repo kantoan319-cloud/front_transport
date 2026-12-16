@@ -29,6 +29,14 @@ import type { UserViewMode } from './profiles'
 import { translateError, translateValue } from './i18n'
 
 const when = (value?: string | null) => (value ? String(value).slice(0, 16).replace('T', ' ') : '—')
+const paymentMethodLogo = (moyen: unknown): string => {
+  const key = String(moyen ?? '').toLowerCase()
+  if (key.includes('esp')) return '/brand/pay-especes.png'
+  if (key.includes('orange')) return '/brand/pay-orange.png'
+  if (key.includes('mvola')) return '/brand/pay-mvola.png'
+  if (key.includes('airtel')) return '/brand/pay-airtel.png'
+  return ''
+}
 const matchesUserSearch = (query: string, values: unknown[]) => {
   const needle = query.trim().toLowerCase()
   if (!needle) return true
@@ -1238,7 +1246,7 @@ export function AdminPayments() {
             { key: 'immatriculation', label: t('search.plate'), sortValue: (payment) => String(payment.immatriculation ?? ''), render: (payment) => <span className="iz-mono">{payment.immatriculation ?? '—'}</span> },
             { key: 'proprietaireNom', label: t('search.owner'), sortValue: (payment) => String(payment.proprietaireNom ?? ''), render: (payment) => <>{payment.proprietaireNom ?? '—'}</> },
             { key: 'montant', label: t('admin.amount'), sortValue: (payment) => Number(payment.montant ?? 0), render: (payment) => <>{Number(payment.montant).toLocaleString('fr-FR')} Ar</> },
-            { key: 'moyen', label: t('admin.moyen'), sortValue: (payment) => String(payment.moyen ?? ''), render: (payment) => <>{translateValue(lang, payment.moyen)}</> },
+            { key: 'moyen', label: t('admin.moyen'), sortValue: (payment) => String(payment.moyen ?? ''), render: (payment) => <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>{paymentMethodLogo(payment.moyen) ? <img src={paymentMethodLogo(payment.moyen)} alt="" style={{ width: 20, height: 20, objectFit: 'contain' }} /> : null}{translateValue(lang, payment.moyen)}</span> },
             { key: 'statut', label: t('common.status'), sortValue: (payment) => String(payment.statut ?? ''), render: (payment) => <StatusBadge status={payment.statut} /> },
             { key: 'createdAt', label: t('common.date'), sortValue: (payment) => String(payment.createdAt ?? ''), render: (payment) => <span className="iz-small">{when(payment.createdAt)}</span> },
           ]}
@@ -1287,9 +1295,12 @@ export function AdminPayments() {
               )}
             </Field>
             <Field label={t('admin.moyen')}>
-              <select className="iz-select" value={form.moyen} onChange={(e) => setForm({ ...form, moyen: e.target.value })}>
-                {['Espèces', 'Orange Money', 'Mvola', 'Airtel Money', 'Autre'].map((value) => <option key={value} value={value}>{translateValue(lang, value)}</option>)}
-              </select>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                {paymentMethodLogo(form.moyen) ? <img src={paymentMethodLogo(form.moyen)} alt="" style={{ width: 28, height: 28, objectFit: 'contain' }} /> : null}
+                <select className="iz-select" value={form.moyen} onChange={(e) => setForm({ ...form, moyen: e.target.value })} style={{ flex: 1 }}>
+                  {['Espèces', 'Orange Money', 'Mvola', 'Airtel Money', 'Autre'].map((value) => <option key={value} value={value}>{translateValue(lang, value)}</option>)}
+                </select>
+              </div>
             </Field>
             <Field label={t('admin.paymentPhone')}>
               <input className="iz-input" value={form.telephone ?? ''} onChange={(e) => setForm({ ...form, telephone: e.target.value })} />
@@ -1456,7 +1467,7 @@ export function AdminPaymentsRegister() {
               { key: 'type', label: t('admin.type'), sortValue: (payment) => String(payment.type ?? ''), render: (payment) => <>{translateValue(lang, payment.type)}</> },
               { key: 'immatriculation', label: t('search.plate'), sortValue: (payment) => String(payment.immatriculation ?? ''), render: (payment) => <span className="iz-mono">{payment.immatriculation ?? '—'}</span> },
               { key: 'proprietaireNom', label: t('search.owner'), sortValue: (payment) => String(payment.proprietaireNom ?? ''), render: (payment) => <>{payment.proprietaireNom ?? '—'}</> },
-              { key: 'moyen', label: t('admin.moyen'), sortValue: (payment) => String(payment.moyen ?? ''), render: (payment) => <>{translateValue(lang, payment.moyen)}</> },
+              { key: 'moyen', label: t('admin.moyen'), sortValue: (payment) => String(payment.moyen ?? ''), render: (payment) => <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>{paymentMethodLogo(payment.moyen) ? <img src={paymentMethodLogo(payment.moyen)} alt="" style={{ width: 20, height: 20, objectFit: 'contain' }} /> : null}{translateValue(lang, payment.moyen)}</span> },
               { key: 'montant', label: t('admin.amount'), sortValue: (payment) => Number(payment.montant ?? 0), render: (payment) => <>{Number(payment.montant).toLocaleString('fr-FR')} Ar</> },
               { key: 'statut', label: t('common.status'), sortValue: (payment) => String(payment.statut ?? ''), render: (payment) => <StatusBadge status={payment.statut} /> },
             ]}
