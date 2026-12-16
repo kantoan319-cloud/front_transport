@@ -1165,6 +1165,8 @@ const dictionary: Record<string, Entry> = {
   'admin.patenteRecepisse': { fr: 'Numéro de récépissé de paiement', mg: 'Laharan’ny taratasy fanamarinana fandoavam-bola' },
   'admin.patenteDate': { fr: 'Date de paiement', mg: 'Datin’ny fandoavam-bola' },
   'admin.patenteBus': { fr: 'Numéro du bus', mg: 'Laharan’ny bus' },
+  'admin.patenteExpiration': { fr: 'Expiration (31 mars)', mg: 'Fahataperana (31 martsa)' },
+  'admin.patenteExpireNote': { fr: 'La patente expire le 31 mars. Date de fin calculée :', mg: 'Mifarana ny 31 martsa ny patente. Daty farany kajy:' },
   'admin.newCoop': { fr: 'Nouvelle coopérative', mg: 'Fikambanana vaovao' },
   'admin.newLine': { fr: 'Nouvelle ligne', mg: 'Tsipika vaovao' },
   'admin.analytics': { fr: 'Données décisionnelles', mg: 'Angona ho an’ny fanapahan-kevitra' },

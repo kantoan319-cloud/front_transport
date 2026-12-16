@@ -837,6 +837,19 @@ export function AdminOwners() {
   )
 }
 
+/** La patente (numéro statistique) expire chaque année le 31 mars. */
+const patenteFin = (datePaiement?: unknown) => {
+  const date = dateOnly(datePaiement as string | null)
+  const year = Number(date.slice(0, 4))
+  if (!Number.isFinite(year) || year < 1) return ''
+  const limite = `${year}-03-31`
+  return date <= limite ? limite : `${year + 1}-03-31`
+}
+const patenteValide = (datePaiement?: unknown) => {
+  const fin = patenteFin(datePaiement)
+  return Boolean(fin) && fin >= localToday()
+}
+
 export function AdminPatentes() {
   const { t } = useApp()
   const vehicles = useAsync(() => izApi.adminVehicles({ limit: 500 }), [])
@@ -861,6 +874,7 @@ export function AdminPatentes() {
         { key: 'adresseExploitation', label: t('admin.patenteAdresse'), sortValue: (row) => String(row.adresseExploitation ?? ''), render: (row) => text(row.adresseExploitation) },
         { key: 'numeroRecepisse', label: t('admin.patenteRecepisse'), sortValue: (row) => String(row.numeroRecepisse ?? ''), render: (row) => mono(row.numeroRecepisse) },
         { key: 'datePaiement', label: t('admin.patenteDate'), sortValue: (row) => String(row.datePaiement ?? ''), render: (row) => mono(dateOnly(row.datePaiement)) },
+        { key: 'expiration', label: t('admin.patenteExpiration'), sortValue: (row) => patenteFin(row.datePaiement), render: (row) => <div className="iz-small iz-nowrap"><div>{mono(patenteFin(row.datePaiement))}</div><div style={{ marginTop: 4 }}><StatusBadge status={patenteValide(row.datePaiement) ? 'Valide' : 'Expiré'} /></div></div> },
       ]}
       fields={[
         { key: 'vehicleId', label: t('admin.patenteBus'), type: 'select', required: true, options: vehicleOptions, numeric: true },
@@ -869,6 +883,11 @@ export function AdminPatentes() {
         { key: 'numeroRecepisse', label: t('admin.patenteRecepisse'), required: true, maxLength: 80 },
         { key: 'datePaiement', label: t('admin.patenteDate'), type: 'date', required: true },
       ]}
+      formInfo={(row) => (
+        <p className="iz-small iz-muted" style={{ marginBottom: 12 }}>
+          {t('admin.patenteExpireNote')} {row.datePaiement ? patenteFin(row.datePaiement) : '—'}
+        </p>
+      )}
       toForm={(row) => ({ ...row, datePaiement: dateOnly(row.datePaiement) })}
     />
   )
