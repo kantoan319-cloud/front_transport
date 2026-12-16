@@ -123,9 +123,6 @@ function delaiSignal(ms: number): AbortSignal | undefined {
 // ecritures ne sont jamais rejouees (risque de doublon).
 const SERVEUR_INDISPONIBLE = new Set([502, 503, 504])
 const PAUSES_REPRISE = [2000, 5000, 10000]
-// Demarrage a froid de Render (offre gratuite) : plus long que les pauses
-// classiques, pour laisser le service se reveiller avant d'abandonner.
-const PAUSES_ASSISTANT = [5000, 10000, 15000, 20000, 20000]
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -233,61 +230,6 @@ async function telechargerBlob(path: string): Promise<{ blob: Blob; nomFichier: 
   const trouve = /filename\*=UTF-8''([^;]+)/i.exec(entete)
   const nomFichier = trouve ? decodeURIComponent(trouve[1]) : 'sauvegarde-izotra.zip'
   return { blob: await response.blob(), nomFichier }
-}
-
-async function assistantChat(messages: { role: 'user' | 'assistant'; content: string }[]): Promise<{ reply: string; provider: string }> {
-  const init: RequestInit = { method: 'POST', body: JSON.stringify({ messages }) }
-  let response: Response | undefined
-  let lastError: unknown
-  const tentatives = PAUSES_ASSISTANT.length + 1
-  for (let tentative = 1; tentative <= tentatives; tentative++) {
-    if (tentative > 1) await pause(PAUSES_ASSISTANT[tentative - 2])
-    try {
-      const candidate = await envoyer(`${BASE}/iz/assistant`, init, 1)
-      if (SERVEUR_INDISPONIBLE.has(candidate.status) && tentative < tentatives) {
-        // Pas de clé IA : inutile de réessayer, l'erreur est définitive.
-        if (candidate.status === 503) {
-          try {
-            const texte = await candidate.clone().text()
-            if (texte.includes('Aucune clé')) {
-              response = candidate
-              break
-            }
-          } catch {
-            /* on réessaye */
-          }
-        }
-        continue
-      }
-      response = candidate
-      break
-    } catch (error) {
-      lastError = error
-      const expire = error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError')
-      if (expire || tentative === tentatives) break
-    }
-  }
-  if (!response) {
-    if (lastError instanceof DOMException && (lastError.name === 'TimeoutError' || lastError.name === 'AbortError')) {
-      throw new IZApiError('Le serveur met trop de temps à répondre. Réessayez.', 0)
-    }
-    throw new IZApiError('Impossible de contacter le serveur.', 0)
-  }
-  if (SERVEUR_INDISPONIBLE.has(response.status)) {
-    throw new IZApiError('Le serveur redémarre. Réessayez dans quelques instants.', response.status)
-  }
-  if (!response.ok) {
-    let message = `Erreur ${response.status}`
-    try {
-      const body = (await response.json()) as { message?: string | string[]; error?: string }
-      const text = Array.isArray(body.message) ? body.message.join(', ') : body.message
-      message = text || body.error || message
-    } catch {
-      /* réponse non JSON */
-    }
-    throw new IZApiError(message, response.status)
-  }
-  return (await response.json()) as { reply: string; provider: string }
 }
 
 export const izApi = {
@@ -551,6 +493,4 @@ export const izApi = {
     link.remove()
     setTimeout(() => URL.revokeObjectURL(url), 4000)
   },
-  assistant: (messages: { role: 'user' | 'assistant'; content: string }[]) =>
-    assistantChat(messages),
 }
