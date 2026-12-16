@@ -367,6 +367,8 @@ export const izApi = {
   adminReports: () => request<IZRecord[]>('/iz/admin/reports'),
   markReportRead: (id: number) =>
     request<{ ok: boolean }>(`/iz/admin/reports/${id}/lu`, { method: 'PATCH' }),
+  createAdminReport: (data: { sujet: string; contenu: string }) =>
+    send<{ id: number }>('/iz/admin/reports', 'POST', data),
   adminAnalytics: () => request<IZRecord>('/iz/admin/analytics'),
   adminPublicScans: () => request<IZRecord[]>('/iz/admin/public-scans'),
   deletePublicScan: (id: number) => request<void>(`/iz/admin/public-scans/${id}`, { method: 'DELETE' }),
