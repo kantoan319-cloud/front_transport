@@ -122,6 +122,7 @@ export function AdminDashboard() {
     <>
       <PageHead title={t('admin.dashboard')} subtitle={t('app.tagline')} />
       {loading ? <Loading /> : (
+        <>
         <div className="iz-dash-compact">
           <StatCard onClick={() => navigate('/admin/vehicles')} icon={<Bus size={16} />} value={vehicles.total ?? 0} label={t('admin.vehicles')}
             hint={t('admin.dashHintValid', { count: vehicles.valides ?? 0 })} />
@@ -145,6 +146,18 @@ export function AdminDashboard() {
             hint={t('admin.dashHintPending', { count: payments.enAttente ?? 0 })} />
           <StatCard onClick={() => navigate('/admin/payments/register')} icon={<CreditCard size={16} />} value={`${Number(payments.montant ?? 0).toLocaleString('fr-FR')} Ar`} label={t('admin.revenue')} />
         </div>
+        <div className="iz-card" style={{ marginTop: 16 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, flexWrap: 'wrap', gap: 8 }}>
+            <h3 style={{ margin: 0 }}>{t('admin.payDash.title')}</h3>
+            <button className="iz-btn iz-btn-primary iz-btn-sm" onClick={() => navigate('/admin/payments')}>
+              Ouvrir le tableau de bord
+            </button>
+          </div>
+          <p className="iz-small iz-muted" style={{ margin: '0 0 8px' }}>
+            {t('admin.payDash.title')} — {payments.total ?? 0} paiement(s), {Number(payments.montant ?? 0).toLocaleString('fr-FR')} Ar encaissés.
+          </p>
+        </div>
+        </>
       )}
     </>
   )
