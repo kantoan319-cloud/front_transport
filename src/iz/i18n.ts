@@ -1326,6 +1326,7 @@ const valueTranslations: Record<string, string> = {
   Amende: 'Lamandy',
   Autre: 'Hafa',
   'Espèces': 'Vola eny an-tànana',
+  'Mvola': 'Mvola',
   'Conduite dangereuse': 'Fampandehanana mampidi-doza',
   'Véhicule abandonné': 'Fiara nilaozana',
   Surcharge: 'Fiara be loatra',

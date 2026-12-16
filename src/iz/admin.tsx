@@ -1288,7 +1288,7 @@ export function AdminPayments() {
             </Field>
             <Field label={t('admin.moyen')}>
               <select className="iz-select" value={form.moyen} onChange={(e) => setForm({ ...form, moyen: e.target.value })}>
-                {['Orange Money', 'MTN MoMo', 'Airtel Money', 'Espèces', 'Autre'].map((value) => <option key={value} value={value}>{translateValue(lang, value)}</option>)}
+                {['Espèces', 'Orange Money', 'Mvola', 'Airtel Money', 'Autre'].map((value) => <option key={value} value={value}>{translateValue(lang, value)}</option>)}
               </select>
             </Field>
             <Field label={t('admin.paymentPhone')}>
