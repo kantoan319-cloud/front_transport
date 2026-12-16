@@ -1021,8 +1021,9 @@ export async function downloadReportPdf(options: {
   const logoData = logo ?? (await communeLogoColor())
   if (logoData) {
     try {
-      const logoWidth = 28
-      doc.addImage(logoData, 'PNG', pageWidth - margin - logoWidth, 10, logoWidth, logoWidth * (150 / 560))
+      const logoWidth = 24
+      const logoHeight = logoWidth * (136 / 108)
+      doc.addImage(logoData, 'PNG', pageWidth - margin - logoWidth, 10, logoWidth, logoHeight)
     } catch {
       // Le logo est optionnel.
     }
