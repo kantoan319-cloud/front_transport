@@ -978,9 +978,97 @@ export function AdminPayments() {
   const { data, loading, reload } = useAsync(() => izApi.payments(), [])
   const vehicles = useAsync(() => izApi.adminVehicles({ limit: 500 }), [])
   const [open, setOpen] = useState(false)
+  const [periodMode, setPeriodMode] = useState<'year' | 'month'>('year')
+  const [selectedYear, setSelectedYear] = useState<string>('')
+  const [selectedType, setSelectedType] = useState('Tous les types')
+  const [selectedMoyen, setSelectedMoyen] = useState('Tous les moyens')
   const [deleting, setDeleting] = useState<IZRecord | null>(null)
   const [form, setForm] = useState<IZRecord>({ type: 'Adhésion', moyen: 'Orange Money', montant: '', vehicleId: '' })
   const selectedVehicle = (vehicles.data ?? []).find((bus) => String(bus.id) === String(form.vehicleId))
+
+  const payments = data ?? []
+  const isPaid = (status: unknown) => String(status ?? '').toLowerCase().includes('pay')
+  const years = useMemo(() => Array.from(new Set(payments.map((p) => String(p.createdAt ?? '').slice(0, 4)).filter(Boolean))).sort().reverse(), [payments])
+  const types = useMemo(() => Array.from(new Set(payments.map((p) => String(p.type ?? '')).filter(Boolean))), [payments])
+  const moyens = useMemo(() => Array.from(new Set(payments.map((p) => String(p.moyen ?? '')).filter(Boolean))), [payments])
+  const filteredPayments = useMemo(() => payments.filter((p) => {
+    const y = String(p.createdAt ?? '').slice(0, 4)
+    if (selectedYear && y !== selectedYear) return false
+    if (selectedType !== 'Tous les types' && String(p.type ?? '') !== selectedType) return false
+    if (selectedMoyen !== 'Tous les moyens' && String(p.moyen ?? '') !== selectedMoyen) return false
+    return true
+  }), [payments, selectedYear, selectedType, selectedMoyen])
+  const totalAmount = filteredPayments.reduce((s, p) => s + Number(p.montant ?? 0), 0)
+  const validatedAmount = filteredPayments.filter((p) => isPaid(p.statut)).reduce((s, p) => s + Number(p.montant ?? 0), 0)
+  const pendingAmount = totalAmount - validatedAmount
+  const paymentCount = filteredPayments.length
+  const averageAmount = paymentCount ? totalAmount / paymentCount : 0
+  const byMonth = useMemo(() => {
+    const map = new Map<string, { ops: number; total: number; valid: number }>()
+    for (const p of filteredPayments) {
+      const m = String(p.createdAt ?? '').slice(0, 7)
+      if (!m) continue
+      const cur = map.get(m) ?? { ops: 0, total: 0, valid: 0 }
+      cur.ops += 1
+      cur.total += Number(p.montant ?? 0)
+      if (isPaid(p.statut)) cur.valid += Number(p.montant ?? 0)
+      map.set(m, cur)
+    }
+    return Array.from(map.entries()).sort().map(([m, v]) => ({ month: m, ...v }))
+  }, [filteredPayments])
+  const byType = useMemo(() => {
+    const map = new Map<string, number>()
+    for (const p of filteredPayments) {
+      const type = String(p.type ?? 'Autre')
+      map.set(type, (map.get(type) ?? 0) + Number(p.montant ?? 0))
+    }
+    return Array.from(map.entries()).map(([type, montant]) => ({ type, montant }))
+  }, [filteredPayments])
+  const topVehicles = useMemo(() => {
+    const map = new Map<string, number>()
+    for (const p of filteredPayments) {
+      const plate = String(p.immatriculation ?? '—')
+      map.set(plate, (map.get(plate) ?? 0) + Number(p.montant ?? 0))
+    }
+    return Array.from(map.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([plate, montant]) => ({ plate, montant }))
+  }, [filteredPayments])
+  const fmt = (n: number) => `${Math.round(n).toLocaleString('fr-FR')} Ar`
+
+  const exportPaymentsPdf = async () => {
+    try {
+      const { downloadSectionsPdf } = await import('../documentPdf')
+      await downloadSectionsPdf({
+        filename: 'Rapport_paiements.pdf',
+        title: 'Tableau de bord & Rapports de paiement',
+        subtitle: `Année ${selectedYear || 'toutes'} — ${filteredPayments.length} paiement(s)`,
+        summary: [
+          `Recettes totales : ${fmt(totalAmount)}`,
+          `Encaissé : ${fmt(validatedAmount)} (${paymentCount ? Math.round((validatedAmount / totalAmount) * 100) : 0}%)`,
+          `Impayés : ${fmt(pendingAmount)}`,
+          `Panier moyen : ${fmt(averageAmount)}`,
+        ],
+        sections: [
+          {
+            heading: 'Détail par mois',
+            headers: ['Période', 'Opérations', 'Total', 'Validé'],
+            rows: byMonth.map((r) => [r.month, String(r.ops), fmt(r.total), fmt(r.valid)]),
+          },
+          {
+            heading: 'Répartition par type',
+            headers: ['Type', 'Montant'],
+            rows: byType.map((r) => [r.type, fmt(r.montant)]),
+          },
+          {
+            heading: 'Top véhicules',
+            headers: ['Véhicule', 'Montant'],
+            rows: topVehicles.map((r) => [r.plate, fmt(r.montant)]),
+          },
+        ],
+      })
+    } catch (reason) {
+      notify('Export PDF impossible.', 'error')
+    }
+  }
   const submit = async (event?: FormEvent) => {
     event?.preventDefault()
     try {
@@ -1038,9 +1126,96 @@ export function AdminPayments() {
         )}
       />
       {loading ? <Loading /> : (
-        <DataTable
-          rows={data ?? []}
-          rowKey={(payment) => String(payment.id)}
+        <>
+          <section className="iz-card" style={{ marginBottom: 16 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
+              <h3 style={{ margin: 0 }}>Tableau de bord & Rapports de paiement</h3>
+              <div className="iz-flex iz-wrap" style={{ gap: 8 }}>
+                <button className="iz-btn iz-btn-outline iz-btn-sm" onClick={() => setPeriodMode('year')} style={{ background: periodMode === 'year' ? '#e8f3ee' : undefined }}>Par année</button>
+                <button className="iz-btn iz-btn-outline iz-btn-sm" onClick={() => setPeriodMode('month')} style={{ background: periodMode === 'month' ? '#e8f3ee' : undefined }}>Par mois</button>
+                <select className="iz-select iz-select-sm" value={selectedYear} onChange={(e) => setSelectedYear(e.target.value)}>
+                  <option value="">Toutes les années</option>
+                  {years.map((y) => <option key={y} value={y}>{y}</option>)}
+                </select>
+                <select className="iz-select iz-select-sm" value={selectedType} onChange={(e) => setSelectedType(e.target.value)}>
+                  <option>Tous les types</option>
+                  {types.map((t) => <option key={t} value={t}>{t}</option>)}
+                </select>
+                <select className="iz-select iz-select-sm" value={selectedMoyen} onChange={(e) => setSelectedMoyen(e.target.value)}>
+                  <option>Tous les moyens</option>
+                  {moyens.map((m) => <option key={m} value={m}>{m}</option>)}
+                </select>
+                <button className="iz-btn iz-btn-primary iz-btn-sm" onClick={() => void exportPaymentsPdf()}><Download size={14} /> Rapport PDF</button>
+              </div>
+            </div>
+            <div className="iz-grid iz-grid-4" style={{ marginBottom: 12 }}>
+              <StatCard value={fmt(totalAmount)} label="RECETTES TOTALES" hint={selectedYear || 'Toutes années'} />
+              <StatCard value={fmt(validatedAmount)} label="ENCAISSÉ (VALIDÉ)" hint={`${paymentCount ? Math.round((validatedAmount / (totalAmount || 1)) * 100) : 0}%`} />
+              <StatCard value={fmt(pendingAmount)} label="IMPAYÉS / EN ATTENTE" hint={`${filteredPayments.filter((p) => !isPaid(p.statut)).length} opération(s) à régulariser`} />
+              <StatCard value={fmt(averageAmount)} label="VOLUME & PANIER MOYEN" hint={`Sur ${paymentCount} opération(s) au total`} />
+            </div>
+            {filteredPayments.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: 32 }}>
+                <div style={{ fontSize: 32, marginBottom: 8 }}>📥</div>
+                <strong>Aucun résultat</strong>
+                <p className="iz-small iz-muted">Aucun historique trouvé.</p>
+              </div>
+            ) : (
+              <>
+                <div style={{ marginBottom: 12 }}>
+                  <h4 style={{ margin: '0 0 6px' }}>Évolution mensuelle{selectedYear ? ` - Année ${selectedYear}` : ''}</h4>
+                  <RevenueChart series={byMonth.map((r) => ({ label: r.month, montant: r.total }))} period="month" empty="Aucune recette sur cette période." />
+                </div>
+                <div style={{ marginBottom: 12 }}>
+                  <h4 style={{ margin: '0 0 6px' }}>Répartition par type de recette</h4>
+                  {byType.length === 0 ? <p className="iz-small iz-muted">Aucune recette sur cette période.</p> : (
+                    <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+                      {byType.map((r) => (
+                        <li key={r.type} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', borderBottom: '1px solid #eee' }}>
+                          <span>{r.type}</span><strong>{fmt(r.montant)}</strong>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
+                  <div>
+                    <h4 style={{ margin: '0 0 6px' }}>Détail par mois{selectedYear ? ` (Année ${selectedYear})` : ''}</h4>
+                    <div className="table-scroll">
+                      <table className="iz-table">
+                        <thead><tr><th>PÉRIODE</th><th>OPÉRATIONS</th><th>TOTAL</th><th>VALIDÉ</th></tr></thead>
+                        <tbody>
+                          {byMonth.map((r) => (
+                            <tr key={r.month}><td>{r.month}</td><td>{r.ops}</td><td>{fmt(r.total)}</td><td>{fmt(r.valid)}</td></tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                  <div>
+                    <h4 style={{ margin: '0 0 6px' }}>Top véhicules{selectedYear ? ` (Année ${selectedYear})` : ''}</h4>
+                    {topVehicles.length === 0 ? <p className="iz-small iz-muted">Aucun véhicule enregistré.</p> : (
+                      <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+                        {topVehicles.map((r) => (
+                          <li key={r.plate} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', borderBottom: '1px solid #eee' }}>
+                            <span className="iz-mono">{r.plate}</span><strong>{fmt(r.montant)}</strong>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
+                  <StatCard value={fmt(totalAmount)} label="MONTANT TOTAL" hint={`${paymentCount} paiement`} />
+                  <StatCard value={fmt(validatedAmount)} label="MONTANT VALIDÉ" hint={`${paymentCount ? Math.round((validatedAmount / (totalAmount || 1)) * 100) : 0}%`} />
+                  <StatCard value={fmt(pendingAmount)} label="NON PAYÉ" hint={`${filteredPayments.filter((p) => !isPaid(p.statut)).length} impayé`} />
+                </div>
+              </>
+            )}
+          </section>
+          <DataTable
+            rows={data ?? []}
+            rowKey={(payment) => String(payment.id)}
           searchText={(payment) => [payment.reference, payment.type, payment.immatriculation, payment.proprietaireNom, payment.moyen, payment.statut, payment.telephone].join(' ')}
           initialSort="createdAt"
           empty={<Empty />}
@@ -1059,14 +1234,15 @@ export function AdminPayments() {
               <IconAction primary label={t('admin.approve')} onClick={() => void setStatut(Number(payment.id), 'Payé')}><Check size={15} /></IconAction>{' '}
               <IconAction label={t('admin.receiptPdfTitle')} onClick={() => void downloadReceiptA4(receiptOf(payment), undefined, lang)}><FileText size={15} /></IconAction>{' '}
               <IconAction label={t('admin.printReceiptTitle')} onClick={() => void printReceipt(receiptOf(payment), lang)}><Printer size={15} /></IconAction>
-              {isSuper && (
-                <> <IconAction danger label={t('common.delete')} onClick={() => setDeleting(payment)}><Trash2 size={15} /></IconAction></>
-              )}
-            </>
-          )}
-        />
-      )}
-      {open && (
+                             {isSuper && (
+                 <> <IconAction danger label={t('common.delete')} onClick={() => setDeleting(payment)}><Trash2 size={15} /></IconAction></>
+               )}
+             </>
+           )}
+         />
+       </>
+       )}
+       {open && (
         <Modal title={t('admin.newPayment')} onClose={() => setOpen(false)} footer={
           <button className="iz-btn iz-btn-primary" onClick={() => void submit()}>{t('common.save')}</button>
         }>
