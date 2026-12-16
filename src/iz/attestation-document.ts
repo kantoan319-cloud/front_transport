@@ -125,26 +125,26 @@ export function buildAttestationHtml(
       html, body { margin: 0; padding: 0; }
       body { font-family: "Times New Roman", Times, serif; color: #000; font-size: 11pt; background: #fff; }
       .att-sheet { position: relative; width: 210mm; min-height: 296mm; padding: 10mm 5mm 10mm 15mm; overflow: hidden; }
-      .att-photo { position: absolute; top: 6.8mm; right: 5mm; width: 40mm; height: 40mm; border: 1pt solid #70ad47; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+      .att-photo { position: absolute; top: 6.8mm; right: 5mm; width: 40mm; height: 40mm; border: 1pt solid #000; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
       .att-photo img { display: block; max-width: 38.4mm; max-height: 38.4mm; width: auto; height: auto; object-fit: contain; }
       .att-top { text-align: center; line-height: 3.6mm; }
       .att-cols { display: flex; align-items: flex-start; gap: 12.5mm; }
       .att-left { width: 65mm; flex: none; text-align: center; font-size: 9pt; line-height: 3.65mm; }
       .att-left .att-logo { display: block; width: 11.07mm; height: 15mm; margin: 0.4mm auto; }
-      .att-number { margin-top: 2.12mm; font-size: 10pt; line-height: 4.46mm; }
+      .att-number { margin-top: 2.12mm; font-size: 10pt; line-height: 4.9mm; }
       .att-number strong { font-size: 13pt; font-weight: 700; }
       .att-right { flex: 1; min-width: 0; font-size: 14pt; font-weight: 700; line-height: 8.52mm; }
       .att-title { margin: 0; text-align: center; font-size: 14pt; font-weight: 700; line-height: 5.68mm; }
       .att-body { margin: 0; }
-      .att-body p, .att-exam { margin: 0; line-height: 5.13mm; }
-      .att-row { display: flex; align-items: baseline; line-height: 5.13mm; }
+      .att-body p, .att-exam { margin: 0; line-height: 5.6mm; }
+      .att-row { display: flex; align-items: baseline; line-height: 5.6mm; }
       .att-c1 { width: 92.56mm; flex: none; }
       .att-c1b { width: 60mm; flex: none; }
       .att-exam { margin-left: 40mm; }
-      .att-foi { text-indent: 25mm; line-height: 4.46mm !important; }
-      .att-gap { height: 4.46mm; }
-      .att-valable { margin-top: 2.12mm !important; line-height: 4.46mm !important; }
-      .att-sign { margin-left: 97.5mm; margin-top: 14mm; line-height: 4.46mm; white-space: nowrap; }
+      .att-foi { text-indent: 25mm; line-height: 4.9mm !important; }
+      .att-gap { height: 4.9mm; }
+      .att-valable { margin-top: 2.12mm !important; line-height: 4.9mm !important; }
+      .att-sign { margin-left: 97.5mm; margin-top: 14mm; line-height: 4.9mm; white-space: nowrap; }
       .att-dots { display: inline-block; width: 58mm; border-bottom: 1px dotted #000; }
       .b12 { font-weight: 700; font-size: 12pt; }
       .b13 { font-weight: 700; font-size: 13pt; }
@@ -299,7 +299,7 @@ export async function downloadAttestationDocument(
 
   // Cadre photo en haut à droite (identique au rectangle vert du modèle Word).
   doc.setFillColor(255, 255, 255)
-  doc.setDrawColor(112, 173, 71)
+  doc.setDrawColor(0, 0, 0)
   doc.setLineWidth(0.35)
   doc.rect(photoBox.x, photoBox.y, photoBox.w, photoBox.h, 'FD')
   if (photo) {
@@ -331,10 +331,7 @@ export async function downloadAttestationDocument(
   doc.text('Fitiavana – Tanindrazana – Fandrosoana', center, y, { align: 'center' })
   y += 3.6
   doc.text('*************', center, y, { align: 'center' })
-  doc.setDrawColor(112, 173, 71)
-  doc.setLineWidth(0.4)
-  doc.line(15, y + 1.5, 195, y + 1.5)
-  const sectionTop = y + 4.6
+  const sectionTop = y + 3.6
 
   // Colonne gauche (65 mm) : ministère, logo, commune, numéro.
   let ly = sectionTop + 2.6
@@ -404,7 +401,7 @@ export async function downloadAttestationDocument(
   doc.setFontSize(14)
   doc.text('ATTESTATION PROVISOIRE', center, titleY, { align: 'center' })
 
-  const lineHeight = 5.13
+  const lineHeight = 5.6
   let by = titleY + 9.5
   const nextLine = (lastY: number, step = lineHeight) => lastY + step
 
@@ -468,12 +465,12 @@ export async function downloadAttestationDocument(
     const foiY = drawParagraph(
       doc,
       [label('En foi de quoi, la présente attestation provisoire, lui est délivré pour servir et valoir de droit.')],
-      left, nextLine(certY), right - left, 11, 4.46, 25,
+      left, nextLine(certY), right - left, 11, 4.9, 25,
     )
     const valableY = drawParagraph(
       doc,
       [label('Valable jusqu’au '), value(data.validUntil, 16)],
-      left, nextLine(foiY, 4.46 + 4.46 + 2.12), right - left, 11, 4.46,
+      left, nextLine(foiY, 4.9 + 4.9 + 2.12), right - left, 11, 4.9,
     )
     by = valableY
   } else {
@@ -529,12 +526,12 @@ export async function downloadAttestationDocument(
     const foiY = drawParagraph(
       doc,
       [label('En foi de quoi, la présente attestation provisoire, lui est délivré pour servir et valoir de droit.')],
-      left, nextLine(certY), right - left, 11, 4.46, 25,
+      left, nextLine(certY), right - left, 11, 4.9, 25,
     )
     const valableY = drawParagraph(
       doc,
       [label('Valable jusqu’au : '), value(data.validUntil, 14)],
-      left, nextLine(foiY, 2.12), right - left, 11, 4.46,
+      left, nextLine(foiY, 2.12), right - left, 11, 4.9,
     )
     by = valableY
   }
