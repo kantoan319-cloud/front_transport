@@ -457,6 +457,11 @@ export const izApi = {
   downloadAdminBackup: () => telechargerBlob('/iz/admin/backup'),
   downloadStoredBackup: (id: number) => telechargerBlob(`/iz/admin/backup/${id}/fichier`),
 
+  adminPatentes: () => request<IZRecord[]>('/iz/admin/patentes'),
+  createPatente: (data: IZRecord) => send<IZRecord>('/iz/admin/patentes', 'POST', data),
+  updatePatente: (id: number, data: IZRecord) => send<IZRecord>(`/iz/admin/patentes/${id}`, 'PATCH', data),
+  deletePatente: (id: number) => request<void>(`/iz/admin/patentes/${id}`, { method: 'DELETE' }),
+
   adminLines: () => request<IZRecord[]>('/iz/admin/lines'),
   createLine: (data: IZRecord) => send<IZRecord>('/iz/admin/lines', 'POST', data),
   updateLine: (id: number, data: IZRecord) => send<IZRecord>(`/iz/admin/lines/${id}`, 'PATCH', data),

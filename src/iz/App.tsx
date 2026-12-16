@@ -12,7 +12,7 @@ import {
 } from './control'
 import {
   AdminActivity, AdminAnalytics, AdminCooperatives, AdminDashboard, AdminLayout, AdminLicences,
-  AdminOwners, AdminPayments, AdminPaymentsRegister, AdminReports, AdminRequests,
+  AdminOwners, AdminPatentes, AdminPayments, AdminPaymentsRegister, AdminReports, AdminRequests,
   AdminUsers, AdminVehicles,
 } from './admin'
 import { AdminAttestations } from './attestations'
@@ -154,6 +154,7 @@ export function IzApp() {
       else if (path === '/admin/lines') content = <AdminLines />
       else if (path === '/admin/attestations') content = <AdminAttestations />
       else if (path === '/admin/documents') content = <AdminDocuments />
+      else if (path === '/admin/patentes') content = <AdminPatentes />
       else if (path === '/admin/backup') content = <AdminBackup />
       else if (path === '/admin/rapports') content = <AdminReports />
       else if (path === '/admin/licenses') content = <AdminLicences />

@@ -87,6 +87,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
     { path: '/admin/lines', label: t('admin.lines'), icon: <Route size={17} /> },
     { path: '/admin/attestations', label: t('att.title'), icon: <FileText size={17} /> },
     { path: '/admin/documents', label: t('docs.menu'), icon: <FolderOpen size={17} /> },
+    { path: '/admin/patentes', label: t('admin.patentes'), icon: <IdCard size={17} /> },
     { path: '/admin/licenses', label: t('admin.licences'), icon: <TriangleAlert size={17} /> },
     { path: '/admin/payments', label: t('admin.payments'), icon: <CreditCard size={17} /> },
     { path: '/admin/payments/register', label: t('admin.paymentRegister'), icon: <ReceiptText size={17} /> },
@@ -833,6 +834,43 @@ export function AdminOwners() {
         </Modal>
       )}
     </>
+  )
+}
+
+export function AdminPatentes() {
+  const { t } = useApp()
+  const vehicles = useAsync(() => izApi.adminVehicles({ limit: 500 }), [])
+  const vehicleOptions = (vehicles.data ?? []).map((vehicle) => ({
+    value: String(vehicle.id), label: String(vehicle.immatriculation ?? ''),
+  }))
+  return (
+    <CrudPage
+      title={t('admin.patentes')}
+      subtitle={t('admin.patentesSubtitle')}
+      addLabel={t('admin.newPatente')}
+      load={izApi.adminPatentes}
+      create={izApi.createPatente}
+      update={izApi.updatePatente}
+      remove={izApi.deletePatente}
+      patchOnlyChanges
+      searchText={(row) => [row.busImmatriculation, row.numeroStatistique, row.adresseExploitation, row.numeroRecepisse, row.datePaiement].join(' ')}
+      initialSort="datePaiement"
+      columns={[
+        { key: 'busImmatriculation', label: t('admin.patenteBus'), sortValue: (row) => String(row.busImmatriculation ?? ''), render: (row) => <strong className="iz-mono">{row.busImmatriculation ?? '—'}</strong> },
+        { key: 'numeroStatistique', label: t('admin.patenteStat'), sortValue: (row) => String(row.numeroStatistique ?? ''), render: (row) => mono(row.numeroStatistique) },
+        { key: 'adresseExploitation', label: t('admin.patenteAdresse'), sortValue: (row) => String(row.adresseExploitation ?? ''), render: (row) => text(row.adresseExploitation) },
+        { key: 'numeroRecepisse', label: t('admin.patenteRecepisse'), sortValue: (row) => String(row.numeroRecepisse ?? ''), render: (row) => mono(row.numeroRecepisse) },
+        { key: 'datePaiement', label: t('admin.patenteDate'), sortValue: (row) => String(row.datePaiement ?? ''), render: (row) => mono(dateOnly(row.datePaiement)) },
+      ]}
+      fields={[
+        { key: 'vehicleId', label: t('admin.patenteBus'), type: 'select', required: true, options: vehicleOptions, numeric: true },
+        { key: 'numeroStatistique', label: t('admin.patenteStat'), required: true, maxLength: 80 },
+        { key: 'adresseExploitation', label: t('admin.patenteAdresse'), required: true, maxLength: 300, full: true },
+        { key: 'numeroRecepisse', label: t('admin.patenteRecepisse'), required: true, maxLength: 80 },
+        { key: 'datePaiement', label: t('admin.patenteDate'), type: 'date', required: true },
+      ]}
+      toForm={(row) => ({ ...row, datePaiement: dateOnly(row.datePaiement) })}
+    />
   )
 }
 
