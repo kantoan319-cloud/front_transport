@@ -110,29 +110,66 @@ export function AdminLayout({ children }: { children: ReactNode }) {
 export function AdminDashboard() {
   const { t, navigate } = useApp()
   const { data, loading } = useAsync(() => izApi.adminStats(), [])
+  const vehicles = data?.vehicles ?? {}
+  const payments = data?.payments ?? {}
+  const signals = data?.signals ?? {}
+  const impounds = data?.impounds ?? {}
+  const lines = data?.lines ?? {}
+  const capacite = data?.attestations?.capacite ?? {}
+  const receveur = data?.attestations?.receveur ?? {}
   return (
     <>
       <PageHead title={t('admin.dashboard')} subtitle={t('app.tagline')} />
       {loading ? <Loading /> : (
         <>
+          <h3 style={{ fontSize: '1rem', marginBottom: 10 }}>{t('admin.dashVehiclesSection')}</h3>
           <div className="iz-grid iz-grid-4">
-            <StatCard icon={<Bus size={20} />} value={data?.vehicles?.total ?? 0} label={t('admin.vehicles')} />
-            <StatCard icon={<CircleCheck size={20} />} value={data?.vehicles?.valides ?? 0} label={t('search.valid')} />
+            <StatCard icon={<Bus size={20} />} value={vehicles.total ?? 0} label={t('admin.vehicles')}
+              hint={t('admin.dashHintValid', { count: vehicles.valides ?? 0 })} />
+            <StatCard icon={<CircleCheck size={20} />} value={vehicles.valides ?? 0} label={t('search.valid')} />
             <button type="button" className="iz-card iz-stat iz-card-hover iz-stat-link" onClick={() => navigate('/admin/licenses')} title={t('admin.viewExpired')}>
               <div className="iz-stat-icon"><TriangleAlert size={20} /></div>
-              <div className="iz-stat-value">{data?.vehicles?.expires ?? 0}</div>
+              <div className="iz-stat-value">{vehicles.expires ?? 0}</div>
               <div className="iz-stat-label">{t('search.expired')} <ArrowRight size={13} /></div>
             </button>
-            <StatCard icon={<Handshake size={20} />} value={data?.cooperatives?.total ?? 0} label={t('nav.coops')} />
+            <StatCard icon={<Warehouse size={20} />} value={impounds.actives ?? 0} label={t('admin.dashImpound')}
+              hint={t('admin.dashHintTotal', { count: impounds.total ?? 0 })} />
           </div>
-          <div className="iz-grid iz-grid-4" style={{ marginTop: 16 }}>
+
+          <h3 style={{ fontSize: '1rem', marginTop: 22, marginBottom: 10 }}>{t('admin.dashControlSection')}</h3>
+          <div className="iz-grid iz-grid-4">
+            <StatCard icon={<Siren size={20} />} value={signals.total ?? 0} label={t('admin.signalements')}
+              hint={t('admin.dashHintNew', { count: signals.nouveaux ?? 0 })} />
+            <StatCard icon={<UserRound size={20} />} value={data?.controllers?.total ?? 0} label={t('admin.dashControllers')} />
             <StatCard value={data?.scans?.total ?? 0} label={t('control.scans')} />
-            <StatCard value={data?.signals?.nouveaux ?? 0} label={t('control.signals')} />
-            <StatCard value={data?.payments?.total ?? 0} label={t('admin.paid')} />
           </div>
-          <div className="iz-card" style={{ marginTop: 22 }}>
-            <h3 style={{ fontSize: '1rem', marginBottom: 10 }}>{t('admin.revenue')}</h3>
-            <div className="iz-stat-value">{Number(data?.payments?.montant ?? 0).toLocaleString('fr-FR')} Ar</div>
+
+          <h3 style={{ fontSize: '1rem', marginTop: 22, marginBottom: 10 }}>{t('admin.dashNetworkSection')}</h3>
+          <div className="iz-grid iz-grid-4">
+            <StatCard icon={<Handshake size={20} />} value={data?.cooperatives?.total ?? 0} label={t('nav.coops')} />
+            <StatCard icon={<Users size={20} />} value={data?.owners?.total ?? 0} label={t('admin.owners')} />
+            <StatCard icon={<Route size={20} />} value={lines.total ?? 0} label={t('admin.lines')}
+              hint={t('admin.dashHintActive', { count: lines.actives ?? 0 })} />
+            <StatCard value={data?.stops?.total ?? 0} label={t('admin.dashStops')} />
+          </div>
+
+          <h3 style={{ fontSize: '1rem', marginTop: 22, marginBottom: 10 }}>{t('admin.dashAttestationsSection')}</h3>
+          <div className="iz-grid iz-grid-4">
+            <StatCard icon={<FileText size={20} />} value={capacite.total ?? 0} label={t('att.capPlural')}
+              hint={t('admin.dashHintExpired', { count: capacite.expirees ?? 0 })} />
+            <StatCard icon={<FileText size={20} />} value={receveur.total ?? 0} label={t('att.recPlural')}
+              hint={t('admin.dashHintExpired', { count: receveur.expirees ?? 0 })} />
+          </div>
+
+          <h3 style={{ fontSize: '1rem', marginTop: 22, marginBottom: 10 }}>{t('admin.dashPaymentsSection')}</h3>
+          <div className="iz-grid iz-grid-4">
+            <StatCard icon={<CreditCard size={20} />} value={payments.total ?? 0} label={t('admin.paid')}
+              hint={t('admin.dashHintPending', { count: payments.enAttente ?? 0 })} />
+            <div className="iz-card iz-stat">
+              <div className="iz-stat-icon"><CreditCard size={20} /></div>
+              <div className="iz-stat-value">{Number(payments.montant ?? 0).toLocaleString('fr-FR')} Ar</div>
+              <div className="iz-stat-label">{t('admin.revenue')}</div>
+            </div>
           </div>
         </>
       )}

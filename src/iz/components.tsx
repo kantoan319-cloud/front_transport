@@ -466,12 +466,13 @@ export function PageHead({ title, subtitle, action, onBack, onRefresh, align = '
   )
 }
 
-export function StatCard({ value, label, icon }: { value: ReactNode; label: string; icon?: ReactNode }) {
+export function StatCard({ value, label, icon, hint }: { value: ReactNode; label: string; icon?: ReactNode; hint?: ReactNode }) {
   return (
     <div className="iz-card iz-stat iz-card-hover">
       {icon && <div className="iz-stat-icon">{icon}</div>}
       <div className="iz-stat-value">{value}</div>
       <div className="iz-stat-label">{label}</div>
+      {hint && <div className="iz-small iz-muted">{hint}</div>}
     </div>
   )
 }
