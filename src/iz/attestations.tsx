@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { Download, Eye, ImagePlus, Plus, Printer } from 'lucide-react'
+import { Download, Eye, ImagePlus, Plus, Printer, RefreshCw, TriangleAlert } from 'lucide-react'
 import { izApi } from './api'
 import type { IZRecord } from './api'
 import {
@@ -110,6 +110,9 @@ export function AdminAttestations() {
   const [saving, setSaving] = useState(false)
   const [photoBusy, setPhotoBusy] = useState(false)
   const [photoVersion, setPhotoVersion] = useState(0)
+  const [renewTarget, setRenewTarget] = useState<IZRecord | null>(null)
+  const [renewDate, setRenewDate] = useState('')
+  const [renewing, setRenewing] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
 
   const { data, loading, error, reload, setData } = useAsync(
@@ -200,6 +203,27 @@ export function AdminAttestations() {
       notify(translateError(lang, reason, 'att.createFailed'), 'error')
     } finally {
       setSaving(false)
+    }
+  }
+
+  const openRenew = (row: IZRecord) => {
+    setDetail(null)
+    setRenewTarget(row)
+    setRenewDate('')
+  }
+
+  const submitRenew = async () => {
+    if (!renewTarget || renewing || !renewDate) return
+    setRenewing(true)
+    try {
+      await izApi.renewAttestation(type, Number(renewTarget.id), renewDate)
+      notify(t('att.renewed'), 'success')
+      setRenewTarget(null)
+      await reload()
+    } catch (reason) {
+      notify(translateError(lang, reason, 'att.renewFailed'), 'error')
+    } finally {
+      setRenewing(false)
     }
   }
 
@@ -371,14 +395,22 @@ export function AdminAttestations() {
             {
               key: 'titulaire', label: t('att.colHolder'),
               sortValue: (row) => holder(row),
-              render: (row) => <div>
-                <strong>{holder(row, t('att.holderFallback'))}</strong>
-                <div className="iz-small iz-muted">
-                  {type === 'capacite'
-                    ? t('att.permisLine', { cat: row.permis_categorie || '—', num: row.permis_numero || '—' })
-                    : t('att.cinLine', { cin: row.cin || '—' })}
+              render: (row) => {
+                const expired = attestationState(row) === 'Expirée'
+                return <div>
+                  <strong>{holder(row, t('att.holderFallback'))}</strong>
+                  {expired && (
+                    <span className="iz-badge iz-badge-red" style={{ marginLeft: 6, verticalAlign: 'middle' }}>
+                      <TriangleAlert size={12} aria-hidden="true" /> {t('att.expired')}
+                    </span>
+                  )}
+                  <div className="iz-small iz-muted">
+                    {type === 'capacite'
+                      ? t('att.permisLine', { cat: row.permis_categorie || '—', num: row.permis_numero || '—' })
+                      : t('att.cinLine', { cin: row.cin || '—' })}
+                  </div>
                 </div>
-              </div>,
+              },
             },
             {
               key: 'numero', label: t('att.colNumber'),
@@ -388,10 +420,15 @@ export function AdminAttestations() {
             {
               key: 'validite', label: t('att.colValidity'),
               sortValue: (row) => dateOnly(row.valable_jusquau) || String(row.statut ?? ''),
-              render: (row) => <div className="iz-small iz-nowrap">
-                <div>{dateOnly(row.valable_jusquau) || row.valable_texte || '—'}</div>
-                <StatusBadge status={attestationState(row)} />
-              </div>,
+              render: (row) => {
+                const state = attestationState(row)
+                return <div className="iz-small iz-nowrap">
+                  <div>{dateOnly(row.valable_jusquau) || row.valable_texte || '—'}</div>
+                  {state === 'Expirée'
+                    ? <span className="iz-badge iz-badge-red"><TriangleAlert size={12} aria-hidden="true" /> {t('att.expired')}</span>
+                    : <StatusBadge status={state} />}
+                </div>
+              },
             },
             {
               key: 'bus', label: t('att.colBus'),
@@ -421,6 +458,7 @@ export function AdminAttestations() {
                   {t('att.unlink')}
                 </button>
               )}
+              <IconAction label={t('att.renew')} onClick={() => openRenew(row)}><RefreshCw size={15} /></IconAction>
               <IconAction label={t('att.print')} onClick={() => printRow(row)}><Printer size={15} /></IconAction>
               <IconAction label={t('att.downloadPdf')} onClick={() => void downloadRow(row)}><Download size={15} /></IconAction>
               <IconAction label={t('common.details')} onClick={() => setDetail(row)}><Eye size={15} /></IconAction>
@@ -527,6 +565,9 @@ export function AdminAttestations() {
           onClose={() => setDetail(null)}
           footer={<>
             <button className="iz-btn iz-btn-outline" onClick={() => setDetail(null)}>{t('att.close')}</button>
+            <button className="iz-btn iz-btn-outline" onClick={() => openRenew(detail)}>
+              <RefreshCw size={15} aria-hidden="true" /> {t('att.renew')}
+            </button>
             <button className="iz-btn iz-btn-outline" onClick={() => printRow(detail)}>
               <Printer size={15} aria-hidden="true" /> {t('att.print')}
             </button>
@@ -535,6 +576,13 @@ export function AdminAttestations() {
             </button>
           </>}
         >
+          {attestationState(detail) === 'Expirée' && (
+            <Alert type="error">
+              <span className="iz-flex" style={{ gap: 6, alignItems: 'center' }}>
+                <TriangleAlert size={15} aria-hidden="true" /> {t('att.expiredNotice')}
+              </span>
+            </Alert>
+          )}
           <div className="iz-photo-field" style={{ marginBottom: 14 }}>
             {detail.photoDisponible
               ? <img
@@ -588,6 +636,47 @@ export function AdminAttestations() {
               <strong>{detail.busImmatriculation || t('att.notLinked')}</strong>
             </div>
           </div>
+        </Modal>
+      )}
+
+      {renewTarget && (
+        <Modal
+          title={`${t('att.renewTitle')} — ${t(typeKey(type))}`}
+          onClose={() => { if (!renewing) setRenewTarget(null) }}
+          footer={<>
+            <button className="iz-btn iz-btn-outline" disabled={renewing} onClick={() => setRenewTarget(null)}>
+              {t('common.cancel')}
+            </button>
+            <button
+              className="iz-btn iz-btn-primary"
+              disabled={renewing || !renewDate}
+              onClick={() => void submitRenew()}
+            >
+              {renewing ? t('att.renewing') : t('att.renewConfirm')}
+            </button>
+          </>}
+        >
+          <p className="iz-small iz-muted" style={{ marginTop: 0 }}>
+            {holder(renewTarget, t('att.holderFallback'))} — {number(renewTarget)}
+          </p>
+          <p className="iz-small">
+            {t('att.colValidity')} : <strong>{dateOnly(renewTarget.valable_jusquau) || renewTarget.valable_texte || '—'}</strong>{' '}
+            {attestationState(renewTarget) === 'Expirée' && (
+              <span className="iz-badge iz-badge-red"><TriangleAlert size={12} aria-hidden="true" /> {t('att.expired')}</span>
+            )}
+          </p>
+          <Field label={t('att.renewDate')} full>
+            <input
+              className="iz-input"
+              type="date"
+              required
+              min={new Date().toISOString().slice(0, 10)}
+              value={renewDate}
+              onChange={(event) => setRenewDate(event.target.value)}
+              autoFocus
+            />
+          </Field>
+          <p className="iz-small iz-muted">{t('att.renewHint')}</p>
         </Modal>
       )}
 
