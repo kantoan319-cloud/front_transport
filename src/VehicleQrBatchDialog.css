@@ -6,6 +6,7 @@
 .qr-batch-card { display:flex; min-height:235px; flex-direction:column; align-items:center; justify-content:center; gap:8px; border:1px solid #e8eeeb; border-radius:8px; padding:14px; text-align:center; }
 .qr-batch-code { display:flex; flex-direction:column; align-items:flex-end; gap:5px; width:100%; }
 .qr-batch-card img { width:148px; height:148px; max-width:100%; object-fit:contain; align-self:center; }
+.qr-batch-card img.qr-batch-logo { width:42px; height:42px; flex:none; }
 .qr-batch-code b { width:148px; max-width:100%; color:#111; font:700 13px Manrope,sans-serif; text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .qr-batch-card small { color:#89968f; font-size:9px; }
 .qr-batch-loading { display:flex; min-height:200px; align-items:center; justify-content:center; gap:10px; color:#89968f; font-size:11px; }
@@ -25,5 +26,6 @@
   .qr-batch-card:nth-child(6n):not(:last-child) { break-after:page; page-break-after:always; }
   .qr-batch-code { justify-content:space-between; height:100%; }
   .qr-batch-card img { width:56mm; height:56mm; }
+  .qr-batch-card img.qr-batch-logo { width:14mm; height:14mm; }
   .qr-batch-code b { width:100%; font-size:13px; }
 }

@@ -27,8 +27,9 @@ function loadImage(source: string, message: string): Promise<HTMLImageElement> {
 export async function stickerBlob(qrImage: string, registration: string, lang: StickerLang = 'fr'): Promise<Blob> {
   const text = stickerText[lang]
   const image = await loadImage(qrImage, text.loadError)
+  const logo = await loadImage('/brand/logo-commune-qr.jpg', text.loadError).catch(() => null)
   const width = 260
-  const height = 320
+  const height = 360
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
@@ -37,7 +38,8 @@ export async function stickerBlob(qrImage: string, registration: string, lang: S
 
   context.fillStyle = '#ffffff'
   context.fillRect(0, 0, width, height)
-  context.drawImage(image, 40, 20, 180, 180)
+  if (logo) context.drawImage(logo, (width - 48) / 2, 6, 48, 48)
+  context.drawImage(image, 40, 58, 180, 180)
 
   context.textAlign = 'right'
   context.fillStyle = '#111111'
@@ -46,12 +48,12 @@ export async function stickerBlob(qrImage: string, registration: string, lang: S
     context.font = `bold ${size}px "Segoe UI", Arial, sans-serif`
     size -= 2
   } while (context.measureText(registration).width > 210 && size > 12)
-  context.fillText(registration, width - 20, 248)
+  context.fillText(registration, width - 20, 286)
 
   context.textAlign = 'center'
   context.font = '15px "Segoe UI", Arial, sans-serif'
   context.fillStyle = '#555555'
-  context.fillText(text.caption, width / 2, 285)
+  context.fillText(text.caption, width / 2, 324)
 
   return await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((blob) => {

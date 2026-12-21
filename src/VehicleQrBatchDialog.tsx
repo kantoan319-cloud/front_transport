@@ -99,6 +99,7 @@ export default function VehicleQrBatchDialog({ registrations, onClose }: Vehicle
           : loading ? <div className="qr-batch-loading"><span className="spinner" /> Génération des QR codes…</div>
             : <div className="qr-batch-grid">{items.map((item) => (
               <article className="qr-batch-card" key={item.registration}>
+                <img className="qr-batch-logo" src="/brand/logo-commune-qr.jpg" alt="Commune urbaine d'Antsirabe" />
                 <div className="qr-batch-code">
                   <img src={item.image} alt={`QR code pour ${item.registration}`} />
                   <b>{item.registration}</b>

@@ -245,6 +245,14 @@ export function communeLogoColor(): Promise<string | null> {
   return communeLogoColorPromise
 }
 
+let communeLogoQrPromise: Promise<string | null> | null = null
+
+/** Logo couleur de la Commune Urbaine d'Antsirabe pour les etiquettes QR imprimees. */
+export function communeLogoQr(): Promise<string | null> {
+  communeLogoQrPromise ??= imageToDataUrl('/brand/logo-commune-qr.jpg')
+  return communeLogoQrPromise
+}
+
 
 
 export async function downloadReceiptPdf(options: {
@@ -881,6 +889,7 @@ export async function downloadQrSheetPdf(items: { registration: string; image: s
   const cellWidth = (pageWidth - margin * 2 - gap * (columns - 1)) / columns
   const cellHeight = (pageHeight - margin * 2 - gap * (rowsPerPage - 1)) / rowsPerPage
   const perPage = columns * rowsPerPage
+  const logo = await communeLogoQr()
 
   items.forEach((item, index) => {
     if (index > 0 && index % perPage === 0) doc.addPage()
@@ -895,9 +904,25 @@ export async function downloadQrSheetPdf(items: { registration: string; image: s
     doc.roundedRect(x, y, cellWidth, cellHeight, 2, 2)
     doc.setLineDashPattern([], 0)
 
-    const qrSize = Math.min(cellWidth - 20, cellHeight - 26, 88)
+    if (logo) {
+      try {
+        const logoSize = 16
+        doc.addImage(
+          logo,
+          logo.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG',
+          x + (cellWidth - logoSize) / 2,
+          y + 4,
+          logoSize,
+          logoSize,
+        )
+      } catch {
+        // Le logo est optionnel : l'etiquette reste lisible sans lui.
+      }
+    }
+
+    const qrSize = Math.min(cellWidth - 20, cellHeight - 40, 88)
     const qrX = x + (cellWidth - qrSize) / 2
-    const qrY = y + 6
+    const qrY = y + 22
     try {
       doc.addImage(item.image, 'PNG', qrX, qrY, qrSize, qrSize)
     } catch {
