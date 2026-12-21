@@ -395,9 +395,9 @@ export function CrudPage(props: CrudProps) {
             </button>
           )}
           actions={(row) => [
-            props.onView && <IconAction label={t('common.view')} onClick={() => props.onView?.(row)}><Eye size={15} /></IconAction>,
-            props.update && <IconAction label={t('common.edit')} onClick={() => openEdit(row)}><Pencil size={15} /></IconAction>,
-            props.remove && <IconAction danger label={t('common.delete')} onClick={() => setDeleting(row)}><Trash2 size={15} /></IconAction>,
+            props.onView && <IconAction key="view" label={t('common.view')} onClick={() => props.onView?.(row)}><Eye size={15} /></IconAction>,
+            props.update && <IconAction key="edit" label={t('common.edit')} onClick={() => openEdit(row)}><Pencil size={15} /></IconAction>,
+            props.remove && <IconAction key="delete" danger label={t('common.delete')} onClick={() => setDeleting(row)}><Trash2 size={15} /></IconAction>,
           ].filter(Boolean)}
           actionsPosition="dropdown"
           onView={props.onView}
@@ -1099,7 +1099,7 @@ export function AdminPayments() {
           },
         ],
       })
-    } catch (reason) {
+    } catch {
       notify('Export PDF impossible.', 'error')
     }
   }

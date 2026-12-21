@@ -55,7 +55,7 @@ export function QrScanner({ onScan }: { onScan: (plate: string) => void }) {
   const timer = useRef<number | undefined>(undefined)
   const generation = useRef(0)
   const callback = useRef(onScan)
-  callback.current = onScan
+  useEffect(() => { callback.current = onScan }, [onScan])
 
   const stop = () => {
     generation.current += 1
