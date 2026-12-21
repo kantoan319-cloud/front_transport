@@ -27,6 +27,7 @@ import {
 } from './profiles'
 import type { UserViewMode } from './profiles'
 import { translateError, translateValue } from './i18n'
+import { GaussChart } from './GaussChart'
 
 const when = (value?: string | null) => (value ? String(value).slice(0, 16).replace('T', ' ') : '—')
 const paymentMethodLogo = (moyen: unknown): string => {
@@ -1334,28 +1335,11 @@ export function AdminPayments() {
   )
 }
 
-/** Diagramme à barres des recettes encaissées (sans dépendance externe). */
-function RevenueChart({ series, period, empty }: { series: IZRecord[]; period: 'day' | 'month' | 'year'; empty: string }) {
-  const points = series.map((point) => ({ label: String(point.label ?? ''), montant: Number(point.montant ?? 0) }))
-  const max = points.reduce((best, point) => Math.max(best, point.montant), 0)
-  if (!points.length || max === 0) return <p className="iz-small iz-muted">{empty}</p>
-  const every = Math.ceil(points.length / 12)
-  return (
-    <div className="iz-chart" role="img" aria-label={empty}>
-      {points.map((point, index) => (
-        <div
-          key={point.label}
-          className="iz-chart-col"
-          title={`${point.label} — ${point.montant.toLocaleString('fr-FR')} Ar`}
-        >
-          <div className="iz-chart-track">
-            <div className="iz-chart-bar" style={{ height: `${Math.max(2, (point.montant / max) * 100)}%` }} />
-          </div>
-          <span className="iz-chart-label">{index % every === 0 ? (period === 'year' ? point.label.slice(5) : point.label.slice(8)) : ''}</span>
-        </div>
-      ))}
-    </div>
-  )
+/** Courbe de Gauss des recettes encaissées, avec détails au survol. */
+function RevenueChart({ series, empty }: { series: IZRecord[]; period: 'day' | 'month' | 'year'; empty: string }) {
+  const { t } = useApp()
+  const points = series.map((point) => ({ label: String(point.label ?? ''), value: Number(point.montant ?? 0) }))
+  return <GaussChart points={points} empty={empty} money t={t} />
 }
 
 export function AdminPaymentsRegister() {

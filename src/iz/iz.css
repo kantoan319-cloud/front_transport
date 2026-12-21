@@ -1065,3 +1065,15 @@ html[data-theme='dark'] .iz-offline { background: rgb(245 158 11 / .2); color: r
 html[data-theme='dark'] .iz-admin-dash-bg {
   background: transparent;
 }
+
+
+/* Courbe de Gauss avec détails au survol. */
+.iz-gauss { position: relative; }
+.iz-gauss svg { display: block; width: 100%; height: auto; overflow: visible; }
+.iz-gauss-axis { stroke: currentColor; stroke-opacity: .5; stroke-width: 1; }
+.iz-gauss-axis-text { fill: currentColor; opacity: .75; font-size: 10.5px; font-weight: 600; }
+.iz-gauss-hint { margin: 0 0 4px; }
+.iz-gauss-tip { position: absolute; z-index: 6; width: max-content; max-width: 240px; padding: 8px 10px; border-radius: 8px; background: #0b2233; color: #ffffff; font-size: .72rem; line-height: 1.45; box-shadow: 0 8px 20px rgb(0 0 0 / 25%); pointer-events: none; transform: translate(14px, -50%); }
+.iz-gauss-tip--left { transform: translate(calc(-100% - 14px), -50%); }
+.iz-gauss-tip-title { margin-bottom: 3px; color: #9fd3f2; font-weight: 700; }
+.iz-gauss-tip-point { margin-top: 4px; padding-top: 4px; border-top: 1px solid rgb(255 255 255 / 22%); }
