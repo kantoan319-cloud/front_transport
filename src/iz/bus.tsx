@@ -31,6 +31,7 @@ const patenteValide = (datePaiement?: unknown) => {
   return Boolean(fin) && fin >= localToday()
 }
 
+// oxlint-disable-next-line react/only-export-components -- analyse des QR codes partagee
 export function plateFromQr(raw: string): string {
   let value = raw.trim()
   if (/^(https?:\/\/|\/|#)/i.test(value)) {

@@ -50,7 +50,7 @@ function DocumentThumb({ doc, large = false }: { doc: IZRecord; large?: boolean 
 export function AdminDocuments() {
   const { t } = useApp()
   const { data, loading, error } = useAsync(() => izApi.adminDocumentVehicles(), [])
-  const vehicles: IZRecord[] = data ?? []
+  const vehicles = useMemo<IZRecord[]>(() => data ?? [], [data])
   const [query, setQuery] = useState('')
   const [view, setView] = useState<ViewMode>('list')
   const [sort, setSort] = useState<SortKey>('immatriculation')

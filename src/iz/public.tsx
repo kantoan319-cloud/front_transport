@@ -228,7 +228,7 @@ export function SearchPage() {
     setSubmitted((current) => ({ ...current, [key]: value }))
   }
 
-  const vehicles = data?.data ?? []
+  const vehicles = useMemo(() => data?.data ?? [], [data])
   const groups = useMemo(() => {
     const map = new Map<string, IZRecord[]>()
     for (const vehicle of vehicles) {
@@ -575,10 +575,6 @@ export function TrackPage() {
     () => (searched ? izApi.followSignal(searched) : Promise.resolve(null)),
     [searched],
   )
-
-  useEffect(() => {
-    if (initialRef) setReference(initialRef)
-  }, [initialRef])
 
   return (
     <>

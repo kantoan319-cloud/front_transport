@@ -1182,7 +1182,7 @@ export default function MapCanvas(props: MapCanvasProps) {
     const map = mapRef.current
     if (!map) return
     whenStyleReady(map, () => {
-      applyDecorations(map, props)
+      applyDecorations(map, propsRef.current)
       map.easeTo({ pitch: props.viewMode === '3d' ? 55 : 0, duration: 600 })
     })
   }, [props.viewMode])
@@ -1196,13 +1196,13 @@ export default function MapCanvas(props: MapCanvasProps) {
   useEffect(() => {
     const map = mapRef.current
     if (!map) return
-    updatePoints(map, props)
+    updatePoints(map, propsRef.current)
   }, [props.points])
 
   useEffect(() => {
     const map = mapRef.current
     if (!map) return
-    updateLines(map, props)
+    updateLines(map, propsRef.current)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.lines])
 

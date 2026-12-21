@@ -346,6 +346,7 @@ const documents: Record<
 }
 
 function LegalDocument({ kind, onBack }: { kind: LegalKind; onBack?: () => void }) {
+  const [today] = useState(() => new Date().toLocaleDateString('fr-FR'))
   const document = documents[kind]
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -448,7 +449,7 @@ function LegalDocument({ kind, onBack }: { kind: LegalKind; onBack?: () => void 
             <p>
               Transport de la commune urbaine d’Antsirabe · Madagascar.
               <br />
-              Document généré le {new Date().toLocaleDateString('fr-FR')}. La version publiée sur le portail prévaut.
+              Document généré le {today}. La version publiée sur le portail prévaut.
             </p>
           </footer>
         </div>

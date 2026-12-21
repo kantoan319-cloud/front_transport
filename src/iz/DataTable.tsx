@@ -105,8 +105,8 @@ export function DataTable<T>({
   const [view, setView] = useState<'list' | 'grid' | 'group'>('list')
   const [page, setPage] = useState(1)
 
-  const sortable = columns.filter((column) => column.sortValue)
-  const sortColumn = sortable.find((column) => (column.key ?? column.label) === sort)
+  const sortable = useMemo(() => columns.filter((column) => column.sortValue), [columns])
+  const sortColumn = useMemo(() => sortable.find((column) => (column.key ?? column.label) === sort), [sortable, sort])
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase()
@@ -128,6 +128,7 @@ export function DataTable<T>({
   const start = (current - 1) * pageSize
   const visible = filtered.slice(start, start + pageSize)
 
+  // oxlint-disable-next-line react/set-state-in-effect -- reinitalise la pagination quand les filtres changent
   useEffect(() => { setPage(1) }, [query, sort, ascending, rows])
 
   const groups = useMemo(() => {

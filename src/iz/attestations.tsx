@@ -117,6 +117,7 @@ export function AdminAttestations() {
   const [renewTarget, setRenewTarget] = useState<IZRecord | null>(null)
   const [renewDate, setRenewDate] = useState('')
   const [renewing, setRenewing] = useState(false)
+  const [today] = useState(() => new Date().toISOString().slice(0, 10))
   const formRef = useRef<HTMLFormElement>(null)
 
   const { data, loading, error, reload, setData } = useAsync(
@@ -708,7 +709,7 @@ export function AdminAttestations() {
               className="iz-input"
               type="date"
               required
-              min={new Date().toISOString().slice(0, 10)}
+              min={today}
               value={renewDate}
               onChange={(event) => setRenewDate(event.target.value)}
               autoFocus

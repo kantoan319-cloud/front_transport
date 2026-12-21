@@ -165,6 +165,7 @@ export default function BusFleetPage({ canEdit }: Props) {
     }
   }, [attestationAnnee, attestationPage, attestationSearch, attestationStatut, attestationType])
 
+  // oxlint-disable-next-line react/set-state-in-effect -- chargement des filtres au montage
   useEffect(() => { void chargeFilters() }, [chargeFilters])
   useEffect(() => {
     void api.busAttestationFilters()
@@ -187,6 +188,7 @@ export default function BusFleetPage({ canEdit }: Props) {
     const timer = setTimeout(() => void chargeBus(), search ? 250 : 0)
     return () => clearTimeout(timer)
   }, [chargeBus, search])
+  // oxlint-disable-next-line react/set-state-in-effect -- chargement des attestations au montage
   useEffect(() => { void chargeAttestations() }, [chargeAttestations])
 
   const lignes = useMemo(

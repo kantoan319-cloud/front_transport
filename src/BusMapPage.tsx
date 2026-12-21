@@ -201,9 +201,11 @@ export default function BusMapPage({ canEdit }: Props) {
     }
   }, [])
 
+  // oxlint-disable-next-line react/set-state-in-effect -- chargement des lignes au montage
   useEffect(() => { void chargeLignes() }, [chargeLignes])
   useEffect(() => {
     if (!ligne) return
+    // oxlint-disable-next-line react/set-state-in-effect -- reinitialise l'edition quand la ligne change
     setDraft([])
     setStopDraft(null)
     setMode('lecture')
@@ -280,7 +282,7 @@ export default function BusMapPage({ canEdit }: Props) {
     setEnMarche(true)
     setSuivi(true)
     const depart = placerDepart()
-    setFocus({ latitude: depart.latitude, longitude: depart.longitude, zoom: 18, pitch: 62, bearing: depart.bearing, key: Date.now() })
+    setFocus((current) => ({ latitude: depart.latitude, longitude: depart.longitude, zoom: 18, pitch: 62, bearing: depart.bearing, key: (current?.key ?? 0) + 1 }))
     basculerPleinEcran(true)
     setMessage(
       traceEstimeeUtilisee
@@ -414,6 +416,7 @@ export default function BusMapPage({ canEdit }: Props) {
   const arretSelectionne = detail?.arrets.find((arret) => `arret:${arret.id}` === selected) ?? null
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- recopie le nom de l'arret selectionne dans le champ
     setNomArret(arretSelectionne?.nom ?? '')
   }, [arretSelectionne?.id, arretSelectionne?.nom])
 

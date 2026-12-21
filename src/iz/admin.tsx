@@ -121,7 +121,7 @@ export function AdminDashboard() {
   const { t, navigate } = useApp()
   const { data, loading } = useAsync(() => izApi.adminStats(), [])
   const { data: weather } = useAsync(() => izApi.weather(), [])
-  const [now, setNow] = useState(new Date())
+  const [now, setNow] = useState(() => new Date())
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000)
     return () => clearInterval(timer)
@@ -320,7 +320,7 @@ export function CrudPage(props: CrudProps) {
     }
   }
 
-  const rows = data ?? []
+  const rows = useMemo(() => data ?? [], [data])
   const keyOf = (row: IZRecord) => String(row.id)
   const labelOf = (row: IZRecord) => props.rowLabel?.(row)
     ?? String(row.immatriculation ?? row.nom ?? row.code ?? row.titre ?? row.id ?? '')
@@ -1020,7 +1020,7 @@ export function AdminPayments() {
   const [form, setForm] = useState<IZRecord>({ type: 'Adhésion', moyen: 'Orange Money', montant: '', vehicleId: '' })
   const selectedVehicle = (vehicles.data ?? []).find((bus) => String(bus.id) === String(form.vehicleId))
 
-  const payments = data ?? []
+  const payments = useMemo(() => data ?? [], [data])
   const isPaid = (status: unknown) => String(status ?? '').toLowerCase().includes('pay')
   const years = useMemo(() => Array.from(new Set(payments.map((p) => String(p.createdAt ?? '').slice(0, 4)).filter(Boolean))).sort().reverse(), [payments])
   const types = useMemo(() => Array.from(new Set(payments.map((p) => String(p.type ?? '')).filter(Boolean))), [payments])
@@ -1524,6 +1524,7 @@ function ReportTable({
 export function AdminAnalytics() {
   const { t, lang, notify } = useApp()
   const { data, loading, reload } = useAsync(() => izApi.adminAnalytics(), [])
+  const [generatedFallback] = useState(() => new Date().toISOString())
   const licences = data?.licences ?? {}
   const expired: IZRecord[] = data?.expired ?? []
   const expiring: IZRecord[] = data?.expiring ?? []
@@ -1535,7 +1536,7 @@ export function AdminAnalytics() {
   const signalsByStatut: IZRecord[] = data?.signalsByStatut ?? []
   const signalsByCategorie: IZRecord[] = data?.signalsByCategorie ?? []
   const topCooperatives: IZRecord[] = data?.topCooperatives ?? []
-  const generated = data?.generatedAt ? when(data.generatedAt) : when(new Date().toISOString())
+  const generated = data?.generatedAt ? when(data.generatedAt) : when(generatedFallback)
   const print = () => {
     try {
       window.print()

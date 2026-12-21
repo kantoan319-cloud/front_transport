@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Box, Compass, History, Layers, LocateFixed, Map as MapIcon, MoonStar,
   Play, Satellite, Siren, Target, Users,
@@ -38,6 +38,7 @@ function readPoints(value: unknown): TracePoint[] {
   return points
 }
 
+// oxlint-disable-next-line react/only-export-components -- lecture du trace GPS partagee
 export function readTrace(value: unknown): TraceData {
   let source = value
   if (typeof source === 'string') {
@@ -49,6 +50,7 @@ export function readTrace(value: unknown): TraceData {
 
 // Repli honnete quand aucune trace GPS n'est enregistree : on suit l'ordre des
 // arrets geolocalises de la ligne (les liaisons entre arrets sont estimees).
+// oxlint-disable-next-line react/only-export-components -- trace estimee partagee
 export function stopTrace(list: IZRecord[], lineId: string, direction: keyof TraceData): TracePoint[] {
   const points = list
     .filter((stop) => String(stop.lineId) === lineId)
@@ -111,6 +113,7 @@ export function NetworkMap() {
     lignes: true, arrets: true, vehicules: false, incidents: false, controleurs: true,
   })
   const [agents, setAgents] = useState<IZControllerPosition[]>([])
+  const [agentsAt, setAgentsAt] = useState(() => Date.now())
   const [agentOpen, setAgentOpen] = useState<number | null>(null)
   const [geoStatus, setGeoStatus] = useState('')
   const [maPosition, setMaPosition] = useState<TracePoint | null>(null)
@@ -171,6 +174,7 @@ export function NetworkMap() {
 
   useEffect(() => {
     if (!staff) {
+      // oxlint-disable-next-line react/set-state-in-effect -- vide la liste quand l'agent quitte le staff
       setAgents([])
       return
     }
@@ -178,7 +182,10 @@ export function NetworkMap() {
     const charger = async () => {
       try {
         const liste = await izApi.controllerPositions()
-        if (!annule) setAgents(liste)
+        if (!annule) {
+          setAgents(liste)
+          setAgentsAt(Date.now())
+        }
       } catch {
         // La carte reste utilisable si les positions sont indisponibles.
       }
@@ -191,12 +198,15 @@ export function NetworkMap() {
     }
   }, [staff])
 
-  const agentName = (agent: IZControllerPosition) =>
-    [agent.prenom, agent.nom].filter(Boolean).join(' ') || agent.email || t('profile.roleController')
+  const agentName = useCallback(
+    (agent: IZControllerPosition) =>
+      [agent.prenom, agent.nom].filter(Boolean).join(' ') || agent.email || t('profile.roleController'),
+    [t],
+  )
 
   const onlineAgents = useMemo(() => {
     if (!staff) return []
-    const maintenant = Date.now()
+    const maintenant = agentsAt
     return agents.filter((agent) => {
       // Un contrôleur se voit déjà via « Ma position ».
       if (String(agent.id) === String(user?.id)) return false
@@ -206,7 +216,7 @@ export function NetworkMap() {
       }
       return toNumber(agent.latitude) !== null && toNumber(agent.longitude) !== null
     })
-  }, [agents, staff, user?.id])
+  }, [agents, agentsAt, staff, user?.id])
 
   // Recherche par nom : l'administration (et les contrôleurs) retrouvent un
   // agent connecté depuis le champ de recherche de la carte.
@@ -310,7 +320,7 @@ export function NetworkMap() {
       }
     }
     return result
-  }, [layers.arrets, layers.vehicules, layers.incidents, layers.controleurs, staff, onlineAgents, stops, vehicles, incidents, maPosition, query, lang, t])
+  }, [layers.arrets, layers.vehicules, layers.incidents, layers.controleurs, staff, onlineAgents, agentName, stops, vehicles, incidents, maPosition, query, lang, t])
 
   const filteredStops = useMemo(() => {
     const value = query.trim().toLocaleLowerCase()

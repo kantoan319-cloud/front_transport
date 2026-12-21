@@ -207,6 +207,7 @@ export default function MapPage() {
         const firstPoint = nextVehicles.map(coordinatesOf).find((point) => point !== null)
           ?? nextScans.map(coordinatesOf).find((point) => point !== null)
         if (firstPoint) setCenter(firstPoint)
+        // oxlint-disable-next-line react/immutability -- garde du recentrage initial de la carte
         initialCameraSet.current = true
       }
     } catch (error) {
@@ -216,6 +217,7 @@ export default function MapPage() {
     }
   }, [initialCameraSet])
 
+  // oxlint-disable-next-line react/set-state-in-effect -- chargement des donnees de la carte
   useEffect(() => { void loadMap() }, [loadMap])
 
   // Temps reel : rafraichissement discret des scans et signalements.
@@ -289,7 +291,7 @@ export default function MapPage() {
         : [item.label, item.subtitle, item.scan?.qui]
       return text.some((part) => part?.toLocaleLowerCase().includes(term))
     })
-  }, [query, scans, showScans, showVehicles, statusFilter, typeFilter, vehicles])
+  }, [query, scans, showScans, showSignals, showVehicles, signals, statusFilter, typeFilter, vehicles])
 
   const points = useMemo<MapPoint[]>(() => items.flatMap((item) => {
     if (!item.coordinates) return []

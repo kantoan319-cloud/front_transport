@@ -54,6 +54,7 @@ export default function AccessManagementPage({ initialTab }: AccessManagementPag
     }
   }, [tab])
 
+  // oxlint-disable-next-line react/set-state-in-effect -- chargement des utilisateurs a l'ouverture de l'onglet
   useEffect(() => { void refresh() }, [refresh])
 
   async function createUser(event: FormEvent<HTMLFormElement>) {

@@ -130,6 +130,7 @@ export function ControllerProfilePage() {
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- recopie le profil charge dans le formulaire
     if (data) setForm(formFrom(data))
   }, [data])
 

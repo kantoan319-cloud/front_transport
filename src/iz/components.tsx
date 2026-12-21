@@ -40,6 +40,7 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null)
 
+// oxlint-disable-next-line react/only-export-components -- hook du fournisseur de contexte
 export function useApp(): AppContextValue {
   const context = useContext(AppContext)
   if (!context) throw new Error('useApp doit être utilisé dans AppProvider')
@@ -159,6 +160,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [])
   useEffect(() => {
     if (!user) {
+      // oxlint-disable-next-line react/set-state-in-effect -- remet le compteur a zero a la deconnexion
       setUnreadNotifications(0)
       return
     }
@@ -201,7 +203,7 @@ const publicLinks = [
 export function Header() {
   const { t, theme, toggleTheme, lang, setLang, user, navigate, route } = useApp()
   const [passwordOpen, setPasswordOpen] = useState(false)
-  const [now, setNow] = useState(new Date())
+  const [now, setNow] = useState(() => new Date())
   const [weather, setWeather] = useState<any>(null)
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000)
@@ -499,6 +501,7 @@ export function StatCard({ value, label, icon, hint, onClick }: { value: ReactNo
 }
 
 /** Position actuelle du visiteur, ou null si refusée/indisponible. */
+// oxlint-disable-next-line react/only-export-components -- utilitaire partage de localisation
 export function geolocate(timeout = 8000): Promise<{ latitude: number; longitude: number } | null> {
   if (typeof navigator === 'undefined' || !navigator.geolocation) return Promise.resolve(null)
   return new Promise((resolve) => {
@@ -734,13 +737,14 @@ export function Toast() {
 
 export function Footer() {
   const { t } = useApp()
+  const [year] = useState(() => new Date().getFullYear())
   return (
     <footer className="iz-footer">
       <div className="iz-container iz-flex iz-wrap">
         <img className="iz-footer-logo" src="/brand/logo-commune.png" alt={t('footer.logoAlt')} />
         <strong>{t('nav.brand')} CU/ABE</strong>
         <span className="iz-spacer" />
-        <span>© {new Date().getFullYear()} — {t('footer.city')}</span>
+        <span>© {year} — {t('footer.city')}</span>
       </div>
     </footer>
   )
@@ -818,6 +822,7 @@ export function OfflineBanner() {
 /* Data hook                                                           */
 /* ------------------------------------------------------------------ */
 
+// oxlint-disable-next-line react/only-export-components -- hook de chargement partage
 export function useAsync<T>(loader: () => Promise<T>, dependencies: unknown[] = []) {
   const { lang } = useApp()
   const [data, setData] = useState<T | null>(null)

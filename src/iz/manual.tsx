@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { PageHead, useApp } from './components'
 
 interface Section {
@@ -77,6 +78,7 @@ function useSections(scope: 'controle' | 'admin') {
 export function ManualPage({ scope }: { scope: 'controle' | 'admin' }) {
   const { t } = useApp()
   const { sections, help } = useSections(scope)
+  const [today] = useState(() => new Date().toLocaleDateString('fr-FR'))
 
   return (
     <>
@@ -90,7 +92,7 @@ export function ManualPage({ scope }: { scope: 'controle' | 'admin' }) {
           <div>
             <strong>{t('manual.printHeader')}</strong>
             <span>{scope === 'controle' ? t('manual.printControl') : t('manual.printAdmin')}</span>
-            <span>{new Date().toLocaleDateString('fr-FR')}</span>
+            <span>{today}</span>
           </div>
         </div>
 

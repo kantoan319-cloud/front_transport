@@ -61,6 +61,7 @@ export default function BajajPage({ canEdit }: Props) {
   const [saving, setSaving] = useState(false)
   const [editing, setEditing] = useState<BajajRow | null>(null)
   const [creating, setCreating] = useState(false)
+  const [anneeCourante] = useState(() => new Date().getFullYear())
 
   const chargeFilters = useCallback(async () => {
     try {
@@ -85,6 +86,7 @@ export default function BajajPage({ canEdit }: Props) {
     }
   }, [annee, page, search, statut, statutLicence])
 
+  // oxlint-disable-next-line react/set-state-in-effect -- chargement des filtres au montage
   useEffect(() => { void chargeFilters() }, [chargeFilters])
   useEffect(() => {
     const timer = setTimeout(() => void chargeListe(), search ? 250 : 0)
@@ -366,7 +368,7 @@ export default function BajajPage({ canEdit }: Props) {
               </fieldset>
               <fieldset>
                 <legend>Licence annuelle</legend>
-                <label>Année<input name="anneeLicence" type="number" min="1990" max="2100" defaultValue={editing?.annee ?? new Date().getFullYear()} /></label>
+                <label>Année<input name="anneeLicence" type="number" min="1990" max="2100" defaultValue={editing?.annee ?? anneeCourante} /></label>
                 <label>Numéro de licence<input name="numeroLicence" defaultValue={editing?.numeroLicence ?? ''} placeholder="000/2026/CU/ABE/SG/DT/STU" /></label>
                 <label>Début de validité<input name="dateDebut" type="date" defaultValue={editing?.dateDebut ?? ''} /></label>
                 <label>Fin de validité<input name="dateFin" type="date" defaultValue={editing?.dateFin ?? ''} /></label>

@@ -446,6 +446,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>
 }
 
+// oxlint-disable-next-line react/only-export-components -- hook du fournisseur de contexte
 export function usePreferences(): PreferencesValue {
   const value = useContext(PreferencesContext)
   if (!value) throw new Error('usePreferences must be used within PreferencesProvider')

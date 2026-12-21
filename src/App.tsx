@@ -482,6 +482,7 @@ function AdminApp() {
   }, [])
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- charge le compteur de notifications a la connexion
     if (user?.role === 'admin') void refreshNotificationCount()
   }, [user, refreshNotificationCount])
 
@@ -569,6 +570,7 @@ function AdminApp() {
     }
   }, [user, page, vehicleType, driverRole, filter, pageNumber, vehicleSort, vehicleSortDirection, paymentFilters])
 
+  // oxlint-disable-next-line react/set-state-in-effect -- charge la page courante
   useEffect(() => { void loadPage() }, [loadPage])
 
   useEffect(() => {
@@ -1341,6 +1343,7 @@ function useCountUp(target: number, duration = 900) {
       return
     }
     if (typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      // oxlint-disable-next-line react/set-state-in-effect -- affiche directement la valeur sans animation
       setValue(to)
       return
     }

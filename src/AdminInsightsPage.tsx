@@ -232,16 +232,18 @@ function DonutChart({ title, rows }: { title: string; rows: { label: string; val
   const colors = ['#2f6b57', '#e8a33d', '#7f9c8b', '#c0653b', '#7b6aa8', '#b9a26a']
   const radius = 66
   const circumference = 2 * Math.PI * radius
-  let offset = 0
+  const segments = rows.map((row, index) => {
+    const length = (row.value / total) * circumference
+    const offset = rows.slice(0, index).reduce((sum, item) => sum + (item.value / total) * circumference, 0)
+    return { row, index, visible: Math.max(0, length - 2), offset }
+  })
   return <section className="insight-card donut-card">
     <h2>{t(title)}</h2>
     {total === 0 ? <p>{t('Aucun résultat')}</p> : <div className="donut-layout">
       <svg className="donut-chart" viewBox="0 0 200 200" role="img" aria-label={t(title)}>
         <circle cx="100" cy="100" r={radius} fill="none" stroke="var(--line, #e4e0d4)" strokeWidth="24" />
-        {rows.map((row, index) => {
-          const length = (row.value / total) * circumference
-          const visible = Math.max(0, length - 2)
-          const circle = <circle
+        {segments.map(({ row, index, visible, offset }) => (
+          <circle
             key={row.label}
             cx="100" cy="100" r={radius} fill="none"
             stroke={colors[index % colors.length]}
@@ -252,9 +254,7 @@ function DonutChart({ title, rows }: { title: string; rows: { label: string; val
           >
             <title>{`${t(row.label)} : ${row.value} (${Math.round((100 * row.value) / total)}%)`}</title>
           </circle>
-          offset += length
-          return circle
-        })}
+        ))}
         <text className="donut-total" x="100" y="96" textAnchor="middle">{total.toLocaleString('fr-FR')}</text>
         <text className="donut-caption" x="100" y="116" textAnchor="middle">{t('Total')}</text>
       </svg>
@@ -297,11 +297,11 @@ export default function AdminInsightsPage({ page, vehicleType = '' }: Props) {
   const [editingOwnerId, setEditingOwnerId] = useState<string | number | null>(null)
   const [savingOwner, setSavingOwner] = useState(false)
   const [photoBusyId, setPhotoBusyId] = useState<string | number | null>(null)
-  const [ownerDraft, setOwnerDraft] = useState({
+  const [ownerDraft, setOwnerDraft] = useState(() => ({
     prenom: '', nom: '', telephone: '', cin: '', adresse: '', profession: '',
     dateNaissance: '', lieuNaissance: '', dateCin: '',
     nif: '', statut: 'À payer', annee: String(new Date().getFullYear()), paiement: '',
-  })
+  }))
 
   const load = useCallback(async () => {
     try {
@@ -318,6 +318,7 @@ export default function AdminInsightsPage({ page, vehicleType = '' }: Props) {
     }
   }, [page, appliedQuery, vehicleType])
 
+  // oxlint-disable-next-line react/set-state-in-effect -- chargement des donnees de la page
   useEffect(() => { void load() }, [load])
 
   const vehiclesByOwner = useMemo(() => {
