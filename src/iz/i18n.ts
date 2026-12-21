@@ -1371,7 +1371,10 @@ export function translateValue(lang: Lang, value: unknown): string {
 }
 
 export function translateError(lang: Lang, error: unknown, fallbackKey: string): string {
+  // Conflit (409) : le backend explique le doublon ; on l'affiche tel quel.
+  const status = (error as { status?: unknown } | null)?.status
   const message = error instanceof Error ? error.message : ''
+  if (status === 409 && message) return message
   const http = /^Erreur (\d+)$/.exec(message)
   if (http) return translate(lang, 'api.httpError', { status: http[1] })
   if (message && dictionary[message]) return translate(lang, message)
