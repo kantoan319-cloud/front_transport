@@ -912,7 +912,7 @@ html[data-theme='dark'] .iz-offline { background: rgb(245 158 11 / .2); color: r
   background: rgb(2 6 23 / .8); backdrop-filter: blur(3px);
 }
 .iz-photo-viewer img {
-  max-width: min(900px, 92vw); max-height: 78vh; object-fit: contain;
+  max-width: min(1400px, 94vw); max-height: 82vh; object-fit: contain;
   border-radius: 12px; background: #fff; box-shadow: 0 24px 70px -20px rgb(0 0 0 / .7);
 }
 .iz-photo-preview { width: 84px; height: 84px; object-fit: cover; border-radius: 10px; border: 1px solid rgb(var(--bd-gray-200)); }

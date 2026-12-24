@@ -3,7 +3,7 @@ import { Download, Eye, ImagePlus, Pencil, Plus, Printer, RefreshCw, TriangleAle
 import { izApi } from './api'
 import type { IZRecord } from './api'
 import {
-  Alert, Field, IconAction, Loading, Modal, PageHead, StatusBadge, useApp, useAsync,
+  Alert, Field, IconAction, Loading, Modal, PageHead, StatusBadge, ZoomablePhoto, useApp, useAsync,
 } from './components'
 import { translateError, translateValue } from './i18n'
 import { DataTable } from './DataTable'
@@ -632,12 +632,10 @@ export function AdminAttestations() {
           )}
           <div className="iz-photo-field" style={{ marginBottom: 14 }}>
             {detail.photoDisponible
-              ? <img
+              ? <ZoomablePhoto
                   className="iz-photo-preview"
                   src={`${izApi.attestationPhotoUrl(type, Number(detail.id))}?v=${photoVersion}`}
                   alt={t('att.photo')}
-                  loading="lazy"
-                  decoding="async"
                 />
               : <div className="iz-photo-empty">{t('common.noPhoto')}</div>}
             <div className="iz-flex iz-wrap" style={{ gap: 8 }}>
@@ -868,7 +866,7 @@ export function AdminAttestations() {
               <span className="iz-label">{t('att.photo')}</span>
               <div className="iz-photo-field">
                 {formPhoto
-                  ? <img className="iz-photo-preview" src={formPhoto} alt={t('att.photo')} loading="lazy" decoding="async" />
+                  ? <ZoomablePhoto className="iz-photo-preview" src={formPhoto} alt={t('att.photo')} />
                   : <div className="iz-photo-empty">{t('common.noPhoto')}</div>}
                 <div className="iz-flex iz-wrap" style={{ gap: 8 }}>
                   <label className="iz-btn iz-btn-outline iz-btn-sm">

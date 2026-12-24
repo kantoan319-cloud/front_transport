@@ -7,7 +7,7 @@ import { izApi } from './api'
 import type { IZRecord } from './api'
 import { formatDate, translateError, translateValue } from './i18n'
 import { mediaUrl } from './media'
-import { Alert, ConfirmDialog, ExportButton, Field, IconAction, Loading, Modal, PageHead, StatusBadge, geolocate, useApp, useAsync } from './components'
+import { Alert, ConfirmDialog, ExportButton, Field, IconAction, Loading, Modal, PageHead, StatusBadge, ZoomablePhoto, geolocate, useApp, useAsync } from './components'
 import { attestationState } from './attestation-utils'
 import { photoDataUrl } from './photo'
 import { AgentIdentityButton, AgentProfileDialog } from './profiles'
@@ -285,7 +285,7 @@ export function BusInformation({ vehicle, staff = false, canEditPhoto = false, o
         {(vehicle.photoUrl || canEditPhoto) && (
           <figure className="iz-photo-card">
             {vehicle.photoUrl
-              ? <img src={mediaUrl(vehicle.photoUrl, 1000)} alt={t('bus.vehiclePhotoAlt', { plate: String(vehicle.immatriculation ?? '') })} loading="lazy" decoding="async" />
+              ? <ZoomablePhoto src={mediaUrl(vehicle.photoUrl, 1000)} zoomSrc={mediaUrl(vehicle.photoUrl, 1600)} alt={t('bus.vehiclePhotoAlt', { plate: String(vehicle.immatriculation ?? '') })} />
               : <div className="iz-photo-card-empty">{t('bus.noPhoto')}</div>}
             <figcaption>
               {t('bus.photoCaption')}
@@ -319,7 +319,7 @@ export function BusInformation({ vehicle, staff = false, canEditPhoto = false, o
         {staff && (vehicle.proprietairePhoto || (canEditPhoto && vehicle.ownerId)) && (
           <figure className="iz-photo-card">
             {vehicle.proprietairePhoto
-              ? <img src={mediaUrl(vehicle.proprietairePhoto, 600)} alt={t('bus.ownerPhotoAlt', { name: String(vehicle.proprietaireNom ?? '') })} loading="lazy" decoding="async" />
+              ? <ZoomablePhoto src={mediaUrl(vehicle.proprietairePhoto, 600)} zoomSrc={mediaUrl(vehicle.proprietairePhoto, 1200)} alt={t('bus.ownerPhotoAlt', { name: String(vehicle.proprietaireNom ?? '') })} />
               : <div className="iz-photo-card-empty">{t('common.noPhoto')}</div>}
             <figcaption>
               {t('bus.ownerPhotoCaption')}
@@ -403,7 +403,7 @@ function CrewAttestation({ type, row }: { type: 'capacite' | 'receveur'; row: IZ
     <div className="iz-detail-item">
       <span>{t(type === 'capacite' ? 'bus.capacity' : 'bus.receveur')} — {name || t('common.notProvided')}</span>
       <StatusBadge status={attestationState(row)} />
-      {photo && <img src={mediaUrl(photo, 240)} alt={t('bus.crewPhotoAlt', { name })} loading="lazy" decoding="async" style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 10, marginTop: 8 }} />}
+      {photo && <ZoomablePhoto src={mediaUrl(photo, 240)} zoomSrc={mediaUrl(photo, 1200)} alt={t('bus.crewPhotoAlt', { name })} style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 10, marginTop: 8 }} />}
       <div className="iz-small iz-muted" style={{ marginTop: 8, display: 'grid', gap: 2 }}>
         {lines.map(([label, value]) => <div key={label}>{label} : {value}</div>)}
         <div>{t('bus.validUntil', { date: validity })}</div>

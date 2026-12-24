@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import type { FormEvent, InputHTMLAttributes, ReactNode } from 'react'
+import type { CSSProperties, FormEvent, InputHTMLAttributes, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowLeft, Bell, Download, Eye, EyeOff, House, Inbox, Map, Megaphone, Moon, QrCode, RefreshCw, Route, Shield, Sun, UserRound, X } from 'lucide-react'
 import { translate, translateError, translateValue } from './i18n'
@@ -718,14 +718,62 @@ export function DocumentThumb({ doc, large = false }: { doc: IZRecord; large?: b
   )
 }
 
-/** Affiche une photo ou un document en plein écran ; un clic ferme l’aperçu. */
+/** Affiche une photo en grand ; un clic sur le fond, Échap ou Fermer la referme. */
 export function ZoomOverlay({ src, alt, onClose }: { src: string; alt: string; onClose: () => void }) {
+  const { t } = useApp()
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation()
+        onClose()
+      }
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [onClose])
+  return createPortal(
+    <div className="iz-photo-viewer" role="dialog" aria-modal="true" aria-label={alt} onClick={onClose}>
+      <img src={src} alt={alt} onClick={(event) => event.stopPropagation()} />
+      <button type="button" className="iz-btn iz-btn-outline" onClick={onClose} autoFocus>
+        {t('common.close')}
+      </button>
+    </div>,
+    document.body,
+  )
+}
+
+/** Photo cliquable : un clic ou Entrée l’ouvre en grand. */
+export function ZoomablePhoto({ src, zoomSrc = src, alt, className, style, loading = 'lazy', decoding = 'async' }: {
+  src: string
+  zoomSrc?: string
+  alt: string
+  className?: string
+  style?: CSSProperties
+  loading?: 'eager' | 'lazy'
+  decoding?: 'async' | 'sync' | 'auto'
+}) {
+  const [open, setOpen] = useState(false)
   return (
-    <div className="iz-modal-overlay" onClick={onClose}>
-      <div className="iz-modal-content" style={{ maxWidth: '90vw', maxHeight: '90vh' }}>
-        <img src={src} alt={alt} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-      </div>
-    </div>
+    <>
+      <img
+        className={className}
+        src={src}
+        alt={alt}
+        loading={loading}
+        decoding={decoding}
+        role="button"
+        tabIndex={0}
+        style={{ cursor: 'zoom-in', ...style }}
+        onClick={() => setOpen(true)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            setOpen(true)
+          }
+        }}
+      />
+      {open && <ZoomOverlay src={zoomSrc} alt={alt} onClose={() => setOpen(false)} />}
+    </>
   )
 }
 

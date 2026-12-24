@@ -13,7 +13,7 @@ import type { IZAccountRole, IZCreateUser, IZRecord } from './api'
 import { mediaUrl } from './media'
 import {
   Alert, ConfirmDialog, Empty, ExportButton, Field, Loading, Modal, PageHead, PasswordInput,
-  StatCard, StatusBadge, useApp, useAsync, WeatherWidget,
+  StatCard, StatusBadge, ZoomablePhoto, useApp, useAsync, WeatherWidget,
 } from './components'
 import { DataTable } from './DataTable'
 import type { DataColumn, TableSelection } from './DataTable'
@@ -433,7 +433,7 @@ export function CrudPage(props: CrudProps) {
                 ) : field.type === 'photo' ? (
                   <div className="iz-photo-field">
                     {form[field.key]
-                      ? <img className="iz-photo-preview" src={mediaUrl(form[field.key], 280)} alt={field.label} loading="lazy" decoding="async" />
+                      ? <ZoomablePhoto className="iz-photo-preview" src={mediaUrl(form[field.key], 280)} zoomSrc={mediaUrl(form[field.key], 1600)} alt={field.label} />
                       : <div className="iz-photo-empty">{t('common.noPhoto')}</div>}
                     <div className="iz-flex iz-wrap" style={{ gap: 8 }}>
                       <label className="iz-btn iz-btn-outline iz-btn-sm">
@@ -554,7 +554,7 @@ export function AdminVehicles() {
       )}
       columns={[
         { key: 'immatriculation', label: t('search.plate'), sortValue: (row) => String(row.immatriculation ?? ''), render: (row) => <><a href={`#${busPath(row)}`} onClick={(event) => { event.preventDefault(); navigate(busPath(row)) }}><strong className="iz-mono">{row.immatriculation}</strong></a><div className="iz-small iz-muted">{translateValue(lang, row.type)}</div><div className="iz-flex" style={{ marginTop: 8, gap: 8 }}><IconAction label={t('common.view')} onClick={() => navigate(busPath(row))}><Eye size={15} /></IconAction><IconAction label={t('admin.viewQrAria', { plate: String(row.immatriculation ?? '') })} onClick={() => navigate(busPath(row) + '&qr=1')}><QrCode size={15} /></IconAction></div></> },
-        { key: 'photoUrl', label: t('bus.photoCaption'), render: (row) => row.photoUrl ? <img className="iz-thumb" src={mediaUrl(row.photoUrl, 160)} alt={t('bus.vehiclePhotoAlt', { plate: String(row.immatriculation ?? '') })} loading="lazy" decoding="async" /> : <span className="iz-small iz-muted">—</span> },
+        { key: 'photoUrl', label: t('bus.photoCaption'), render: (row) => row.photoUrl ? <ZoomablePhoto className="iz-thumb" src={mediaUrl(row.photoUrl, 160)} zoomSrc={mediaUrl(row.photoUrl, 1600)} alt={t('bus.vehiclePhotoAlt', { plate: String(row.immatriculation ?? '') })} /> : <span className="iz-small iz-muted">—</span> },
         { key: 'proprietaireNom', label: t('search.owner'), sortValue: (row) => String(row.proprietaireNom ?? ''), render: (row) => text(row.proprietaireNom) },
         { key: 'cooperativeCode', label: t('search.cooperative'), sortValue: (row) => String(row.cooperativeCode ?? ''), render: (row) => <span className="iz-chip">{row.cooperativeCode ?? '—'}</span> },
         { key: 'ligne', label: t('search.line'), sortValue: (row) => String(row.ligne ?? ''), render: (row) => text(row.ligne) },
@@ -830,7 +830,7 @@ export function AdminOwners() {
       initialSort="nom"
       exportCible="proprietaires"
       columns={[
-        { key: 'photoUrl', label: t('admin.photo'), render: (row) => row.photoUrl ? <img className="iz-thumb" src={mediaUrl(row.photoUrl, 160)} alt={t('admin.ownerPhotoAlt', { name: String(row.nom ?? '') })} loading="lazy" decoding="async" /> : <span className="iz-small iz-muted">—</span> },
+        { key: 'photoUrl', label: t('admin.photo'), render: (row) => row.photoUrl ? <ZoomablePhoto className="iz-thumb" src={mediaUrl(row.photoUrl, 160)} zoomSrc={mediaUrl(row.photoUrl, 1200)} alt={t('admin.ownerPhotoAlt', { name: String(row.nom ?? '') })} /> : <span className="iz-small iz-muted">—</span> },
         { key: 'nom', label: t('search.owner'), sortValue: (row) => String(row.nom ?? ''), render: (row) => <strong>{row.nom}</strong> },
         { key: 'telephone', label: t('admin.phone'), sortValue: (row) => String(row.telephone ?? ''), render: (row) => text(row.telephone) },
         { key: 'cin', label: t('admin.cin'), sortValue: (row) => String(row.cin ?? ''), render: (row) => text(row.cin) },
@@ -853,7 +853,7 @@ export function AdminOwners() {
           footer={<button className="iz-btn iz-btn-outline" onClick={() => setDetail(null)}>{t('common.close')}</button>}
         >
           {detail.photoUrl && (
-            <img className="iz-photo-preview" src={mediaUrl(detail.photoUrl, 280)} alt={t('admin.ownerPhotoAlt', { name: String(detail.nom ?? '') })} loading="lazy" decoding="async" style={{ marginBottom: 16 }} />
+            <ZoomablePhoto className="iz-photo-preview" src={mediaUrl(detail.photoUrl, 280)} zoomSrc={mediaUrl(detail.photoUrl, 1600)} alt={t('admin.ownerPhotoAlt', { name: String(detail.nom ?? '') })} style={{ marginBottom: 16 }} />
           )}
           <div className="iz-detail-grid">
             <div className="iz-detail-item"><span>{t('search.owner')}</span><strong>{detail.nom || '—'}</strong></div>

@@ -13,7 +13,7 @@ import { translate, translateError, translateValue } from './i18n'
 import { mediaUrl } from './media'
 import { isAppMode } from './appmode'
 import {
-  Alert, Empty, Field, Loading, Modal, PageHead, PasswordInput, StatusBadge, geolocate, useApp, useAsync,
+  Alert, Empty, Field, Loading, Modal, PageHead, PasswordInput, StatusBadge, ZoomablePhoto, geolocate, useApp, useAsync,
 } from './components'
 import townhall from '../assets/townhall.webp'
 
@@ -361,7 +361,7 @@ function VehicleDetail({ vehicle, onClose }: { vehicle: IZRecord; onClose: () =>
         <>
           {record.photoUrl && (
             <figure className="iz-photo-card" style={{ maxWidth: 420, marginBottom: 16 }}>
-              <img src={mediaUrl(record.photoUrl, 900)} alt={t('search.photoAlt', { plate: String(vehicle.immatriculation) })} loading="lazy" decoding="async" />
+              <ZoomablePhoto src={mediaUrl(record.photoUrl, 900)} zoomSrc={mediaUrl(record.photoUrl, 1600)} alt={t('search.photoAlt', { plate: String(vehicle.immatriculation) })} />
               <figcaption>{t('search.photoCaption')}</figcaption>
             </figure>
           )}
