@@ -299,6 +299,11 @@ export function AdminAttestations() {
       const data = await photoDataUrl(file)
       await izApi.setAttestationPhoto(type, Number(detail.id), data)
       setDetail({ ...detail, photoDisponible: true })
+      // Mettre à jour la ligne de la liste : sinon l'impression et le PDF
+      // croient encore qu'il n'y a pas de photo.
+      setData((rows) => rows?.map((row) =>
+        Number(row.id) === Number(detail.id) ? { ...row, photoDisponible: true } : row,
+      ) ?? rows)
       setPhotoVersion((value) => value + 1)
       notify(t('att.photoSaved'), 'success')
     } catch (reason) {
@@ -314,6 +319,9 @@ export function AdminAttestations() {
     try {
       await izApi.setAttestationPhoto(type, Number(detail.id), null)
       setDetail({ ...detail, photoDisponible: false })
+      setData((rows) => rows?.map((row) =>
+        Number(row.id) === Number(detail.id) ? { ...row, photoDisponible: false } : row,
+      ) ?? rows)
       setPhotoVersion((value) => value + 1)
       notify(t('att.photoSaved'), 'success')
     } catch (reason) {
