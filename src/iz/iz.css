@@ -1077,3 +1077,31 @@ html[data-theme='dark'] .iz-admin-dash-bg {
 .iz-gauss-tip--left { transform: translate(calc(-100% - 14px), -50%); }
 .iz-gauss-tip-title { margin-bottom: 3px; color: #9fd3f2; font-weight: 700; }
 .iz-gauss-tip-point { margin-top: 4px; padding-top: 4px; border-top: 1px solid rgb(255 255 255 / 22%); }
+
+/* ---------- Animations ---------- */
+@keyframes iz-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes iz-toast-in { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes iz-pop { 0% { transform: scale(.6); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes iz-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes iz-shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  table tbody tr { animation: iz-rise .28s ease both; }
+  .iz-card { animation: iz-rise .3s ease both; }
+  .iz-toast { animation: iz-toast-in .28s ease both; }
+  .iz-overlay, .iz-modal-overlay { animation: iz-fade .18s ease both; }
+  .iz-modal, .iz-modal-content, .iz-photo-viewer { animation: iz-rise .22s ease both; }
+  .iz-side-badge, .iz-bell-badge { animation: iz-pop .32s ease; }
+  .iz-loading { animation: iz-fade .25s ease both; }
+  .iz-spinner { animation: iz-spin .8s linear infinite; }
+  .iz-skeleton {
+    background: linear-gradient(90deg, rgb(var(--bd-gray-200) / .45) 25%, rgb(var(--bd-gray-200) / .15) 50%, rgb(var(--bd-gray-200) / .45) 75%);
+    background-size: 200% 100%;
+    animation: iz-shimmer 1.2s linear infinite;
+    border-radius: 8px;
+  }
+}
+
+/* Visionneuse : pincement et glissement entre photos. */
+.iz-photo-viewer, .iz-modal-content { touch-action: none; }
+.iz-photo-nav { font-size: 1.4rem; line-height: 1; }

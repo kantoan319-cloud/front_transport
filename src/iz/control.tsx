@@ -15,6 +15,7 @@ import {
 import { DashboardShell } from './dashboard'
 import { DataTable } from './DataTable'
 import { translateError, translateValue } from './i18n'
+import { ajouterScan } from './offline-scan'
 import { AgentIdentityButton, AgentProfileDialog } from './profiles'
 
 const when = (value?: string | null) => (value ? String(value).slice(0, 16).replace('T', ' ') : '—')
@@ -154,6 +155,21 @@ export function ReportsPage() {
   const [sujet, setSujet] = useState('')
   const [contenu, setContenu] = useState('')
   const [busy, setBusy] = useState(false)
+  const [deleting, setDeleting] = useState<number | null>(null)
+  const deleteReport = async (row: IZRecord) => {
+    if (deleting !== null) return
+    if (!window.confirm(t('report.deleteConfirm', { subject: String(row.sujet ?? '') }))) return
+    setDeleting(Number(row.id))
+    try {
+      await izApi.deleteOwnReport(Number(row.id))
+      await reload()
+      notify(t('report.deleted'), 'success')
+    } catch (reason) {
+      notify(translateError(lang, reason, 'common.error'), 'error')
+    } finally {
+      setDeleting(null)
+    }
+  }
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (busy) return
@@ -200,7 +216,18 @@ export function ReportsPage() {
             { key: 'sujet', label: t('report.subject'), sortValue: (row) => String(row.sujet ?? ''), render: (row) => <strong>{row.sujet}</strong> },
             { key: 'contenu', label: t('report.content'), render: (row) => <span className="iz-small">{row.contenu}</span> },
             { key: 'lu', label: t('common.status'), render: (row) => <span className={row.lu ? 'iz-badge iz-badge-green' : 'iz-badge iz-badge-amber'}><span className="iz-dot" />{t(row.lu ? 'report.read' : 'report.pending')}</span> },
+            { key: 'reponse', label: t('report.replyLabel'), render: (row) => row.reponse ? <span className="iz-small">{row.reponse}</span> : <span className="iz-small iz-muted">—</span> },
           ]}
+          actions={(row) => (
+            <button
+              type="button"
+              className="iz-btn iz-btn-danger iz-btn-sm"
+              disabled={deleting === Number(row.id)}
+              onClick={() => void deleteReport(row)}
+            >
+              {deleting === Number(row.id) ? t('admin.deleting') : t('common.delete')}
+            </button>
+          )}
         />
       )}
     </>
@@ -225,7 +252,13 @@ export function ScanPage() {
       const statut = response.scan?.resultat
       notify(statut ? translateValue(lang, statut) : '', statut === 'Conforme' ? 'success' : 'error')
     } catch (error) {
-      notify(translateError(lang, error, 'common.error'), 'error')
+      const status = (error as { status?: number }).status
+      if (status === 0) {
+        ajouterScan({ immatriculation: plateFromQr(plate), observation, genererInfraction: false, ...position })
+        notify(t('control.scanQueued'), 'info')
+      } else {
+        notify(translateError(lang, error, 'common.error'), 'error')
+      }
     } finally {
       setBusy(false)
     }

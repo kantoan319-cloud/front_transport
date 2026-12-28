@@ -279,13 +279,18 @@ export function BusInformation({ vehicle, staff = false, canEditPhoto = false, o
   ]
   // L'état de la licence est public : il conditionne le droit d'exploiter le bus.
   const licenceVisible = vehicle.statutLicence != null || vehicle.licenceFin != null
+  // Galerie : on glisse d'une photo à l'autre dans la visionneuse.
+  const zoomPhotos = [
+    vehicle.photoUrl ? { src: mediaUrl(vehicle.photoUrl, 1600), alt: t('bus.vehiclePhotoAlt', { plate: String(vehicle.immatriculation ?? '') }) } : null,
+    vehicle.proprietairePhoto ? { src: mediaUrl(vehicle.proprietairePhoto, 1200), alt: t('bus.ownerPhotoAlt', { name: String(vehicle.proprietaireNom ?? '') }) } : null,
+  ].filter(Boolean) as { src: string; alt: string }[]
   return <>
     {(vehicle.photoUrl || (staff && vehicle.proprietairePhoto) || canEditPhoto) && (
       <div className="iz-photo-grid" style={{ marginTop: 16 }}>
         {(vehicle.photoUrl || canEditPhoto) && (
           <figure className="iz-photo-card">
             {vehicle.photoUrl
-              ? <ZoomablePhoto src={mediaUrl(vehicle.photoUrl, 1000)} zoomSrc={mediaUrl(vehicle.photoUrl, 1600)} alt={t('bus.vehiclePhotoAlt', { plate: String(vehicle.immatriculation ?? '') })} />
+              ? <ZoomablePhoto src={mediaUrl(vehicle.photoUrl, 1000)} zoomSrc={mediaUrl(vehicle.photoUrl, 1600)} gallery={zoomPhotos} alt={t('bus.vehiclePhotoAlt', { plate: String(vehicle.immatriculation ?? '') })} />
               : <div className="iz-photo-card-empty">{t('bus.noPhoto')}</div>}
             <figcaption>
               {t('bus.photoCaption')}
@@ -319,7 +324,7 @@ export function BusInformation({ vehicle, staff = false, canEditPhoto = false, o
         {staff && (vehicle.proprietairePhoto || (canEditPhoto && vehicle.ownerId)) && (
           <figure className="iz-photo-card">
             {vehicle.proprietairePhoto
-              ? <ZoomablePhoto src={mediaUrl(vehicle.proprietairePhoto, 600)} zoomSrc={mediaUrl(vehicle.proprietairePhoto, 1200)} alt={t('bus.ownerPhotoAlt', { name: String(vehicle.proprietaireNom ?? '') })} />
+              ? <ZoomablePhoto src={mediaUrl(vehicle.proprietairePhoto, 600)} zoomSrc={mediaUrl(vehicle.proprietairePhoto, 1200)} gallery={zoomPhotos} alt={t('bus.ownerPhotoAlt', { name: String(vehicle.proprietaireNom ?? '') })} />
               : <div className="iz-photo-card-empty">{t('common.noPhoto')}</div>}
             <figcaption>
               {t('bus.ownerPhotoCaption')}

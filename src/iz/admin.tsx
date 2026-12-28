@@ -90,7 +90,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
     { path: '/controle/scan', label: t('admin.scanControl'), icon: <QrCode size={17} /> },
     { path: '/controle/fourriere', label: t('control.fourriere'), icon: <Warehouse size={17} /> },
     { path: '/controle/signals', label: t('admin.signalements'), icon: <Siren size={17} /> },
-    { path: '/admin/rapports', label: t('report.menu'), icon: <FileText size={17} /> },
+    { path: '/admin/rapports', label: t('report.menu'), icon: <FileText size={17} />, reportBadge: true },
     { path: '/admin/cooperatives', label: t('nav.coops'), icon: <Handshake size={17} /> },
     { path: '/admin/owners', label: t('admin.owners'), icon: <Users size={17} /> },
     { path: '/admin/lines', label: t('admin.lines'), icon: <Route size={17} /> },
@@ -2219,12 +2219,26 @@ export function AdminUsers() {
   )
 }
 
+function debutPeriode(periode: 'tout' | 'jour' | '7j' | '30j'): number {
+  if (periode === 'jour') return new Date().setHours(0, 0, 0, 0)
+  if (periode === '7j') return Date.now() - 7 * 86_400_000
+  if (periode === '30j') return Date.now() - 30 * 86_400_000
+  return 0
+}
+
 export function AdminActivity() {
   const { t, user } = useApp()
   const isSuper = user?.role === 'superadmin'
   const [scope, setScope] = useState<'admins' | 'controleurs' | 'all'>(isSuper ? 'admins' : 'controleurs')
   const { data, loading } = useAsync(() => izApi.history(scope, 500), [scope])
   const rows = data?.rows ?? []
+  const [action, setAction] = useState('')
+  const [periode, setPeriode] = useState<'tout' | 'jour' | '7j' | '30j'>('tout')
+  const actions = [...new Set(rows.map((entry) => String(entry.action ?? '')).filter(Boolean))].sort()
+  const limite = debutPeriode(periode)
+  const visibles = rows.filter((entry) =>
+    (!action || String(entry.action ?? '') === action)
+    && (periode === 'tout' || new Date(String(entry.createdAt ?? '')).getTime() >= limite))
   const roleLabel = (role?: string | null) =>
     role === 'superadmin' ? t('admin.superadminOption') : role === 'admin' ? t('admin.adminOption') : t('admin.controllerOption')
   const details = (entry: IZRecord) => {
@@ -2259,9 +2273,24 @@ export function AdminActivity() {
           ))}
         </div>
       )}
+      <div className="iz-flex iz-wrap" style={{ gap: 8, marginBottom: 14 }}>
+        <select className="iz-select" style={{ maxWidth: 220 }} value={action} onChange={(event) => setAction(event.target.value)} aria-label={t('admin.action')}>
+          <option value="">{t('activity.allActions')}</option>
+          {actions.map((value) => <option key={value} value={value}>{value}</option>)}
+        </select>
+        {([['tout', 'activity.periodAll'], ['jour', 'activity.periodToday'], ['7j', 'activity.period7'], ['30j', 'activity.period30']] as const).map(([value, key]) => (
+          <button
+            key={value}
+            type="button"
+            className={`iz-btn iz-btn-sm ${periode === value ? 'iz-btn-primary' : 'iz-btn-outline'}`}
+            aria-pressed={periode === value}
+            onClick={() => setPeriode(value)}
+          >{t(key)}</button>
+        ))}
+      </div>
       {loading ? <Loading /> : (
         <DataTable
-          rows={rows}
+          rows={visibles}
           rowKey={(entry) => String(entry.id)}
           searchText={(entry) => [entry.auteur, entry.auteurPrenom, entry.email, entry.action, entry.entite, entry.entiteId].join(' ')}
           initialSort="createdAt"
@@ -2291,7 +2320,7 @@ export function AdminActivity() {
 
 /** Boîte de réception des rapports envoyés par les contrôleurs. */
 export function AdminReports() {
-  const { t, lang, notify } = useApp()
+  const { t, lang, notify, refreshUnreadReports } = useApp()
   const { data, loading, error, reload } = useAsync(() => izApi.adminReports(), [])
   const [busy, setBusy] = useState<number | null>(null)
   const [deleting, setDeleting] = useState<number | null>(null)
@@ -2299,12 +2328,46 @@ export function AdminReports() {
   const [pdfBusy, setPdfBusy] = useState<number | null>(null)
   const [sujet, setSujet] = useState('')
   const [contenu, setContenu] = useState('')
+  const [filtre, setFiltre] = useState<'tous' | 'non-lus' | 'lus'>('tous')
+  const [auteur, setAuteur] = useState('')
+  const [selection, setSelection] = useState<string[]>([])
+  const [showTrash, setShowTrash] = useState(false)
+  const { data: trash, loading: trashLoading, reload: reloadTrash } = useAsync(() => izApi.adminTrashedReports(), [])
+  const [trashBusy, setTrashBusy] = useState<number | null>(null)
+  const [bulkBusy, setBulkBusy] = useState(false)
+  const [replyTo, setReplyTo] = useState<IZRecord | null>(null)
+  const [replyText, setReplyText] = useState('')
+  const [replyBusy, setReplyBusy] = useState(false)
+  const lignes = data ?? []
+  const auteurs = [...new Set(lignes.map((row) => String(row.auteurNom ?? '')).filter(Boolean))].sort()
+  const visibles = lignes.filter((row) =>
+    (filtre === 'tous' || (filtre === 'non-lus' ? !row.lu : !!row.lu))
+    && (!auteur || String(row.auteurNom ?? '') === auteur))
+  const exportCsv = () => {
+    const esc = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`
+    const entetes = [t('common.date'), t('report.author'), t('report.subject'), t('report.content'), t('common.status')]
+    const lignesCsv = [entetes.map(esc).join(';'), ...visibles.map((row) => [
+      row.createdAt ? when(row.createdAt) : '',
+      row.auteurNom ?? '',
+      row.sujet ?? '',
+      row.contenu ?? '',
+      row.lu ? t('report.read') : t('report.pending'),
+    ].map(esc).join(';'))]
+    const blob = new Blob(['\ufeff' + lignesCsv.join('\r\n')], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'rapports.csv'
+    link.click()
+    URL.revokeObjectURL(url)
+  }
 
   const markRead = async (row: IZRecord) => {
     setBusy(Number(row.id))
     try {
       await izApi.markReportRead(Number(row.id))
       await reload()
+      void refreshUnreadReports()
       notify(t('report.markedRead'), 'success')
     } catch (reason) {
       notify(translateError(lang, reason, 'common.error'), 'error')
@@ -2320,11 +2383,62 @@ export function AdminReports() {
     try {
       await izApi.deleteAdminReport(Number(row.id))
       await reload()
+      await reloadTrash()
+      void refreshUnreadReports()
       notify(t('report.deleted'), 'success')
     } catch (reason) {
       notify(translateError(lang, reason, 'common.error'), 'error')
     } finally {
       setDeleting(null)
+    }
+  }
+
+  const deleteSelection = async () => {
+    if (bulkBusy || !selection.length) return
+    if (!window.confirm(t('report.bulkDeleteConfirm', { count: selection.length }))) return
+    setBulkBusy(true)
+    try {
+      for (const id of selection) await izApi.deleteAdminReport(Number(id))
+      setSelection([])
+      await reload()
+      await reloadTrash()
+      void refreshUnreadReports()
+      notify(t('report.deletedMany'), 'success')
+    } catch (reason) {
+      notify(translateError(lang, reason, 'common.error'), 'error')
+    } finally {
+      setBulkBusy(false)
+    }
+  }
+
+  const restoreReport = async (row: IZRecord) => {
+    setTrashBusy(Number(row.id))
+    try {
+      await izApi.restoreAdminReport(Number(row.id))
+      await reload()
+      await reloadTrash()
+      void refreshUnreadReports()
+      notify(t('report.restored'), 'success')
+    } catch (reason) {
+      notify(translateError(lang, reason, 'common.error'), 'error')
+    } finally {
+      setTrashBusy(null)
+    }
+  }
+
+  const sendReply = async () => {
+    if (!replyTo || replyBusy || replyText.trim().length < 2) return
+    setReplyBusy(true)
+    try {
+      await izApi.replyAdminReport(Number(replyTo.id), replyText.trim())
+      setReplyTo(null)
+      setReplyText('')
+      await reload()
+      notify(t('report.replySent'), 'success')
+    } catch (reason) {
+      notify(translateError(lang, reason, 'common.error'), 'error')
+    } finally {
+      setReplyBusy(false)
     }
   }
 
@@ -2410,23 +2524,104 @@ export function AdminReports() {
           </button>
         </div>
       </form>
-      {loading ? <Loading /> : error ? <Alert type="error">{error}</Alert> : (
+      <div className="iz-flex iz-wrap" style={{ gap: 8, marginBottom: 12 }}>
+        {([['tous', 'report.filterAll'], ['non-lus', 'report.filterUnread'], ['lus', 'report.filterRead']] as const).map(([value, key]) => (
+          <button
+            key={value}
+            type="button"
+            className={`iz-btn iz-btn-sm ${filtre === value ? 'iz-btn-primary' : 'iz-btn-outline'}`}
+            aria-pressed={filtre === value}
+            onClick={() => setFiltre(value)}
+          >{t(key)}</button>
+        ))}
+        <select className="iz-select" style={{ maxWidth: 220 }} value={auteur} onChange={(event) => setAuteur(event.target.value)} aria-label={t('report.author')}>
+          <option value="">{t('report.allAuthors')}</option>
+          {auteurs.map((nom) => <option key={nom} value={nom}>{nom}</option>)}
+        </select>
+        <span className="iz-spacer" />
+        {selection.length > 0 && (
+          <button type="button" className="iz-btn iz-btn-danger iz-btn-sm" disabled={bulkBusy} onClick={() => void deleteSelection()}>
+            {bulkBusy ? t('admin.deleting') : `${t('report.bulkDelete')} (${selection.length})`}
+          </button>
+        )}
+        <button type="button" className={`iz-btn iz-btn-sm ${showTrash ? 'iz-btn-primary' : 'iz-btn-outline'}`} onClick={() => setShowTrash((value) => !value)}>
+          {showTrash ? t('report.backToList') : t('report.trash')}
+        </button>
+        <button type="button" className="iz-btn iz-btn-outline iz-btn-sm" disabled={!visibles.length} onClick={exportCsv}>
+          <Download size={15} /> {t('report.exportCsv')}
+        </button>
+      </div>
+      {replyTo && (
+        <Modal
+          title={`${t('report.reply')} — ${String(replyTo.sujet ?? '')}`}
+          onClose={() => setReplyTo(null)}
+          footer={(
+            <>
+              <button type="button" className="iz-btn iz-btn-outline" disabled={replyBusy} onClick={() => setReplyTo(null)}>{t('common.cancel')}</button>
+              <button type="button" className="iz-btn iz-btn-primary" disabled={replyBusy || replyText.trim().length < 2} onClick={() => void sendReply()}>
+                {replyBusy ? t('common.saving') : t('report.reply')}
+              </button>
+            </>
+          )}
+        >
+          <p className="iz-small iz-muted">{String(replyTo.contenu ?? '')}</p>
+          <Field label={t('report.replyLabel')} full>
+            <textarea className="iz-textarea" required minLength={2} maxLength={4000} value={replyText} onChange={(event) => setReplyText(event.target.value)} placeholder={t('report.replyPlaceholder')} />
+          </Field>
+        </Modal>
+      )}
+      {showTrash ? (trashLoading ? <Loading /> : (
         <DataTable
-          rows={data ?? []}
+          rows={trash ?? []}
+          rowKey={(row) => String(row.id)}
+          rowLabel={(row) => String(row.sujet ?? row.id)}
+          searchText={(row) => [row.auteurNom, row.sujet, row.contenu].join(' ')}
+          initialSort="supprimeLe"
+          empty={<Empty message={t('report.empty')} />}
+          columns={[
+            { key: 'supprimeLe', label: t('common.date'), sortValue: (row) => String(row.supprimeLe ?? ''), render: (row) => <span className="iz-small iz-nowrap">{when(row.supprimeLe)}</span> },
+            { key: 'auteurNom', label: t('report.author'), sortValue: (row) => String(row.auteurNom ?? ''), render: (row) => <strong>{row.auteurNom}</strong> },
+            { key: 'sujet', label: t('report.subject'), sortValue: (row) => String(row.sujet ?? ''), render: (row) => <>{row.sujet}</> },
+            { key: 'contenu', label: t('report.content'), render: (row) => <span className="iz-small">{row.contenu}</span> },
+          ]}
+          actions={(row) => (
+            <button type="button" className="iz-btn iz-btn-outline iz-btn-sm" disabled={trashBusy === Number(row.id)} onClick={() => void restoreReport(row)}>
+              {trashBusy === Number(row.id) ? t('common.saving') : t('report.restore')}
+            </button>
+          )}
+        />
+      )) : loading ? <Loading /> : error ? <Alert type="error">{error}</Alert> : (
+        <DataTable
+          rows={visibles}
           rowKey={(row) => String(row.id)}
           rowLabel={(row) => String(row.sujet ?? row.id)}
           searchText={(row) => [row.auteurNom, row.sujet, row.contenu].join(' ')}
           initialSort="createdAt"
           empty={<Empty message={t('report.empty')} />}
+          selection={{
+            isSelected: (row) => selection.includes(String(row.id)),
+            toggle: (row) => setSelection((cur) => cur.includes(String(row.id)) ? cur.filter((id) => id !== String(row.id)) : [...cur, String(row.id)]),
+            toggleAll: (rows) => setSelection((cur) => rows.every((r) => cur.includes(String(r.id)))
+              ? cur.filter((id) => !rows.some((r) => String(r.id) === id))
+              : [...new Set([...cur, ...rows.map((r) => String(r.id))])]),
+            allSelected: visibles.length > 0 && visibles.every((row) => selection.includes(String(row.id))),
+          }}
           columns={[
             { key: 'createdAt', label: t('common.date'), sortValue: (row) => String(row.createdAt ?? ''), render: (row) => <span className="iz-small iz-nowrap">{when(row.createdAt)}</span> },
             { key: 'auteurNom', label: t('report.author'), sortValue: (row) => String(row.auteurNom ?? ''), render: (row) => <strong>{row.auteurNom}</strong> },
             { key: 'sujet', label: t('report.subject'), sortValue: (row) => String(row.sujet ?? ''), render: (row) => <>{row.sujet}</> },
             { key: 'contenu', label: t('report.content'), render: (row) => <span className="iz-small">{row.contenu}</span> },
+            { key: 'reponse', label: t('report.replyLabel'), render: (row) => row.reponse ? <span className="iz-small">{row.reponse}</span> : <span className="iz-small iz-muted">—</span> },
             { key: 'lu', label: t('common.status'), render: (row) => <span className={row.lu ? 'iz-badge iz-badge-green' : 'iz-badge iz-badge-amber'}><span className="iz-dot" />{t(row.lu ? 'report.read' : 'report.pending')}</span> },
           ]}
           actions={(row) => (
             <div className="iz-flex iz-wrap" style={{ gap: 6 }}>
+              <button
+                className="iz-btn iz-btn-outline iz-btn-sm"
+                onClick={() => { setReplyTo(row); setReplyText(String(row.reponse ?? '')) }}
+              >
+                {t('report.reply')}
+              </button>
               <button
                 className="iz-btn iz-btn-outline iz-btn-sm"
                 disabled={pdfBusy === Number(row.id)}

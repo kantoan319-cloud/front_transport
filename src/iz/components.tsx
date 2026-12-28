@@ -7,13 +7,14 @@ import {
   useRef,
   useState,
 } from 'react'
-import type { CSSProperties, FormEvent, InputHTMLAttributes, ReactNode } from 'react'
+import type { CSSProperties, FormEvent, InputHTMLAttributes, ReactNode, TouchEvent as ReactTouchEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowLeft, Bell, Download, Eye, EyeOff, House, Inbox, Map, Megaphone, Moon, QrCode, RefreshCw, Route, Shield, Sun, UserRound, X } from 'lucide-react'
 import { translate, translateError, translateValue } from './i18n'
 import type { Lang } from './i18n'
 import type { IZRecord, IZUser } from './api'
 import { izApi } from './api'
+import { viderScansEnAttente } from './offline-scan'
 import { appProfile, forgetLogin, isAppMode, savedLogin } from './appmode'
 
 type Toast = { message: string; type: 'success' | 'error' | 'info' } | null
@@ -36,6 +37,8 @@ interface AppContextValue {
   navigate: (route: string) => void
   unreadNotifications: number
   refreshUnread: () => Promise<void>
+  unreadReports: number
+  refreshUnreadReports: () => Promise<void>
 }
 
 const AppContext = createContext<AppContextValue | null>(null)
@@ -79,6 +82,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<Toast>(null)
   const [route, setRoute] = useState(currentRoute)
   const [unreadNotifications, setUnreadNotifications] = useState(0)
+  const [unreadReports, setUnreadReports] = useState(0)
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -158,6 +162,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
       /* compteur best-effort */
     }
   }, [])
+  const refreshUnreadReports = useCallback(async () => {
+    const role = user?.role
+    if (role !== 'admin' && role !== 'superadmin') {
+      setUnreadReports(0)
+      return
+    }
+    try {
+      const result = await izApi.adminUnreadReports()
+      setUnreadReports(Number(result.count ?? 0))
+    } catch {
+      /* compteur best-effort */
+    }
+  }, [user?.role])
   useEffect(() => {
     if (!user) {
       // oxlint-disable-next-line react/set-state-in-effect -- remet le compteur a zero a la deconnexion
@@ -168,20 +185,45 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const timer = window.setInterval(() => { void refreshUnread() }, 60_000)
     return () => window.clearInterval(timer)
   }, [user, refreshUnread])
+  useEffect(() => {
+    if (!user) {
+      // oxlint-disable-next-line react/set-state-in-effect -- remet le compteur a zero a la deconnexion
+      setUnreadReports(0)
+      return
+    }
+    void refreshUnreadReports()
+    const timer = window.setInterval(() => { void refreshUnreadReports() }, 60_000)
+    return () => window.clearInterval(timer)
+  }, [user, refreshUnreadReports])
   const navigate = useCallback((path: string) => {
     window.location.hash = path.startsWith('/') ? path : `/${path}`
     setRoute(path.startsWith('/') ? path : `/${path}`)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }, [])
 
+  // Rejoue les scans mis en attente hors ligne des que le reseau revient.
+  useEffect(() => {
+    if (!user) return
+    const rejouer = () => {
+      void viderScansEnAttente((nombre) => {
+        setToast({ message: translate(lang, 'control.scansSynced', { count: nombre }), type: 'success' })
+      })
+    }
+    rejouer()
+    window.addEventListener('online', rejouer)
+    return () => window.removeEventListener('online', rejouer)
+  }, [user, lang])
+
   const value = useMemo<AppContextValue>(
     () => ({
       lang, setLang, theme, toggleTheme, fontScale, setFontScale, t, user, userLoading,
       setUser, refreshUser, toast, notify, route, navigate, unreadNotifications, refreshUnread,
+      unreadReports, refreshUnreadReports,
     }),
     [
       lang, setLang, theme, toggleTheme, fontScale, setFontScale, t, user, userLoading,
       refreshUser, toast, notify, route, navigate, unreadNotifications, refreshUnread,
+      unreadReports, refreshUnreadReports,
     ],
   )
 
@@ -481,11 +523,35 @@ export function PageHead({ title, subtitle, action, onBack, onRefresh, align = '
   )
 }
 
+export function AnimatedNumber({ value }: { value: number }) {
+  const [affiche, setAffiche] = useState(0)
+  useEffect(() => {
+    const reduire = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (reduire || !Number.isFinite(value)) {
+      // oxlint-disable-next-line react/set-state-in-effect -- valeur finale sans animation
+      setAffiche(value)
+      return
+    }
+    let frame = 0
+    const debut = performance.now()
+    const duree = 650
+    const etape = (maintenant: number) => {
+      const part = Math.min(1, (maintenant - debut) / duree)
+      const doux = 1 - Math.pow(1 - part, 3)
+      setAffiche(Math.round(value * doux))
+      if (part < 1) frame = requestAnimationFrame(etape)
+    }
+    frame = requestAnimationFrame(etape)
+    return () => cancelAnimationFrame(frame)
+  }, [value])
+  return <>{affiche.toLocaleString('fr-FR')}</>
+}
+
 export function StatCard({ value, label, icon, hint, onClick }: { value: ReactNode; label: string; icon?: ReactNode; hint?: ReactNode; onClick?: () => void }) {
   const content = (
     <>
       {icon && <div className="iz-stat-icon">{icon}</div>}
-      <div className="iz-stat-value">{value}</div>
+      <div className="iz-stat-value">{typeof value === 'number' ? <AnimatedNumber value={value} /> : value}</div>
       <div className="iz-stat-label">{label}</div>
       {hint && <div className="iz-small iz-muted">{hint}</div>}
     </>
@@ -719,21 +785,89 @@ export function DocumentThumb({ doc, large = false }: { doc: IZRecord; large?: b
 }
 
 /** Affiche une photo en grand ; un clic sur le fond, Échap ou Fermer la referme. */
-export function ZoomOverlay({ src, alt, onClose }: { src: string; alt: string; onClose: () => void }) {
+export type ZoomPhoto = { src: string; alt: string }
+
+/** Affiche une photo en grand : pincement pour zoomer, glissement pour changer de photo. */
+export function ZoomOverlay({ src, alt, gallery, onClose }: {
+  src: string
+  alt: string
+  gallery?: ZoomPhoto[]
+  onClose: () => void
+}) {
   const { t } = useApp()
+  const photos = gallery?.length ? gallery : [{ src, alt }]
+  const [index, setIndex] = useState(() => Math.max(0, photos.findIndex((photo) => photo.src === src)))
+  const [scale, setScale] = useState(1)
+  const [offset, setOffset] = useState({ x: 0, y: 0 })
+  const current = photos[Math.min(index, photos.length - 1)] ?? photos[0]
+  const gesture = useRef({ x: 0, y: 0, tx: 0, ty: 0, dist: 0, scale: 1 })
+  const movePhoto = useCallback((delta: number) => {
+    if (photos.length < 2) return
+    setIndex((i) => (i + delta + photos.length) % photos.length)
+    setScale(1)
+    setOffset({ x: 0, y: 0 })
+  }, [photos.length])
+  const resetZoom = useCallback(() => {
+    setScale(1)
+    setOffset({ x: 0, y: 0 })
+  }, [])
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.stopPropagation()
         onClose()
-      }
+      } else if (event.key === 'ArrowRight') movePhoto(1)
+      else if (event.key === 'ArrowLeft') movePhoto(-1)
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [onClose])
+  }, [onClose, movePhoto])
+  const onTouchStart = (event: ReactTouchEvent<HTMLImageElement>) => {
+    const touches = event.touches
+    if (touches.length === 2) {
+      const dist = Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY)
+      gesture.current = { ...gesture.current, dist, scale }
+    } else if (touches.length === 1) {
+      gesture.current = { ...gesture.current, x: touches[0].clientX, y: touches[0].clientY, tx: offset.x, ty: offset.y }
+    }
+  }
+  const onTouchMove = (event: ReactTouchEvent<HTMLImageElement>) => {
+    const touches = event.touches
+    if (touches.length === 2 && gesture.current.dist > 0) {
+      const dist = Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY)
+      setScale(Math.min(4, Math.max(1, gesture.current.scale * (dist / gesture.current.dist))))
+    } else if (touches.length === 1 && scale > 1) {
+      setOffset({
+        x: gesture.current.tx + touches[0].clientX - gesture.current.x,
+        y: gesture.current.ty + touches[0].clientY - gesture.current.y,
+      })
+    }
+  }
+  const onTouchEnd = (event: ReactTouchEvent<HTMLImageElement>) => {
+    if (event.touches.length) return
+    const touch = event.changedTouches[0]
+    const dx = touch ? touch.clientX - gesture.current.x : 0
+    if (scale === 1 && Math.abs(dx) > 60) movePhoto(dx < 0 ? 1 : -1)
+    else if (scale === 1) setOffset({ x: 0, y: 0 })
+  }
   return createPortal(
-    <div className="iz-photo-viewer" role="dialog" aria-modal="true" aria-label={alt} onClick={onClose}>
-      <img src={src} alt={alt} onClick={(event) => event.stopPropagation()} />
+    <div className="iz-photo-viewer" role="dialog" aria-modal="true" aria-label={current.alt} onClick={onClose}>
+      {photos.length > 1 && (
+        <button type="button" className="iz-btn iz-btn-outline iz-btn-sm iz-photo-nav" style={{ position: 'absolute', left: 18, top: '50%', transform: 'translateY(-50%)', fontSize: '1.4rem', zIndex: 131 }} aria-label={t('photo.previous')} onClick={(event) => { event.stopPropagation(); movePhoto(-1) }}>‹</button>
+      )}
+      <img
+        src={current.src}
+        alt={current.alt}
+        onClick={(event) => event.stopPropagation()}
+        onDoubleClick={() => (scale > 1 ? resetZoom() : setScale(2))}
+        onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
+        onTouchEnd={onTouchEnd}
+        style={{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})`, touchAction: 'none', cursor: scale > 1 ? 'zoom-out' : 'zoom-in', transition: 'transform .12s ease' }}
+      />
+      {photos.length > 1 && (
+        <button type="button" className="iz-btn iz-btn-outline iz-btn-sm iz-photo-nav" style={{ position: 'absolute', right: 18, top: '50%', transform: 'translateY(-50%)', fontSize: '1.4rem', zIndex: 131 }} aria-label={t('photo.next')} onClick={(event) => { event.stopPropagation(); movePhoto(1) }}>›</button>
+      )}
       <button type="button" className="iz-btn iz-btn-outline" onClick={onClose} autoFocus>
         {t('common.close')}
       </button>
@@ -743,10 +877,11 @@ export function ZoomOverlay({ src, alt, onClose }: { src: string; alt: string; o
 }
 
 /** Photo cliquable : un clic ou Entrée l’ouvre en grand. */
-export function ZoomablePhoto({ src, zoomSrc = src, alt, className, style, loading = 'lazy', decoding = 'async' }: {
+export function ZoomablePhoto({ src, zoomSrc = src, alt, gallery, className, style, loading = 'lazy', decoding = 'async' }: {
   src: string
   zoomSrc?: string
   alt: string
+  gallery?: ZoomPhoto[]
   className?: string
   style?: CSSProperties
   loading?: 'eager' | 'lazy'
@@ -772,7 +907,7 @@ export function ZoomablePhoto({ src, zoomSrc = src, alt, className, style, loadi
           }
         }}
       />
-      {open && <ZoomOverlay src={zoomSrc} alt={alt} onClose={() => setOpen(false)} />}
+      {open && <ZoomOverlay src={zoomSrc} alt={alt} gallery={gallery} onClose={() => setOpen(false)} />}
     </>
   )
 }
@@ -793,6 +928,7 @@ export function Footer() {
         <strong>{t('nav.brand')} CU/ABE</strong>
         <span className="iz-spacer" />
         <span>© {year} — {t('footer.city')}</span>
+        <a href="#/confidentialite" className="iz-small">{t('footer.privacy')}</a>
       </div>
     </footer>
   )

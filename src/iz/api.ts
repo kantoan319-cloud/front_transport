@@ -294,6 +294,8 @@ export const izApi = {
   controlSignals: (statut = '') => request<IZRecord[]>(`/iz/control/signals${queryString({ statut })}`),
   controlReports: () => request<IZRecord[]>('/iz/control/reports'),
   createReport: (data: IZRecord) => send<{ id: number }>('/iz/control/reports', 'POST', data),
+  deleteOwnReport: (id: number) =>
+    request<{ id: number }>(`/iz/control/reports/${id}`, { method: 'DELETE' }),
   createControlSignal: (data: IZRecord) =>
     send<{ id: number; reference: string; statut: string }>('/iz/control/signals', 'POST', data),
   resolveSignal: (id: number, data: IZRecord) =>
@@ -314,6 +316,12 @@ export const izApi = {
     send<{ id: number }>('/iz/admin/reports', 'POST', data),
   deleteAdminReport: (id: number) =>
     request<{ id: number }>(`/iz/admin/reports/${id}`, { method: 'DELETE' }),
+  adminUnreadReports: () => request<{ count: number }>('/iz/admin/reports/unread'),
+  adminTrashedReports: () => request<IZRecord[]>('/iz/admin/reports/trash'),
+  restoreAdminReport: (id: number) =>
+    request<{ id: number }>(`/iz/admin/reports/${id}/restore`, { method: 'POST' }),
+  replyAdminReport: (id: number, reponse: string) =>
+    send<{ ok: boolean }>(`/iz/admin/reports/${id}/reply`, 'PATCH', { reponse }),
   adminAnalytics: () => request<IZRecord>('/iz/admin/analytics'),
   adminPublicScans: () => request<IZRecord[]>('/iz/admin/public-scans'),
   deletePublicScan: (id: number) => request<void>(`/iz/admin/public-scans/${id}`, { method: 'DELETE' }),

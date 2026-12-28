@@ -8,6 +8,7 @@ export interface DashLink {
   label: string
   icon?: ReactNode
   badge?: boolean
+  reportBadge?: boolean
 }
 
 const ICON_TONES = ['green', 'blue', 'amber', 'violet', 'rose', 'teal', 'orange', 'indigo', 'cyan', 'lime'] as const
@@ -19,7 +20,7 @@ function sansAccents(valeur: string) {
 export function DashboardShell({
   title, links, children,
 }: { title: string; links: DashLink[]; children: ReactNode }) {
-  const { t, route, navigate, unreadNotifications } = useApp()
+  const { t, route, navigate, unreadNotifications, unreadReports } = useApp()
   const [recherche, setRecherche] = useState('')
   /* Sur telephone et dans l'APK, le menu du tableau de bord est replie par
      defaut : il ne prend la place de la page que lorsqu'on l'ouvre. */
@@ -61,6 +62,9 @@ export function DashboardShell({
             {link.label}
             {link.badge && unreadNotifications > 0 && (
               <span className="iz-side-badge">{unreadNotifications > 99 ? '99+' : unreadNotifications}</span>
+            )}
+            {link.reportBadge && unreadReports > 0 && (
+              <span className="iz-side-badge">{unreadReports > 99 ? '99+' : unreadReports}</span>
             )}
           </a>
         ))}
