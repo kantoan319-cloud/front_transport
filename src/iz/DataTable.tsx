@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import * as React from 'react'
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, MoreVertical } from 'lucide-react'
 import { useApp } from './components'
+import { isAppMode } from './appmode'
 
 export interface DataColumn<T> {
   key?: string
@@ -102,7 +103,8 @@ export function DataTable<T>({
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState(initialSort)
   const [ascending, setAscending] = useState(true)
-  const [view, setView] = useState<'list' | 'grid' | 'group'>('list')
+  // Application Android : la mosaique est le mode par defaut (moins de defilement).
+  const [view, setView] = useState<'list' | 'grid' | 'group'>(() => (isAppMode() ? 'grid' : 'list'))
   const [page, setPage] = useState(1)
 
   const sortable = useMemo(() => columns.filter((column) => column.sortValue), [columns])

@@ -10,8 +10,8 @@ android {
         applicationId = "mg.cuabe.gestionbus"
         minSdk = 24
         targetSdk = 34
-        versionCode = 5
-        versionName = "2.2"
+        versionCode = 7
+        versionName = "2.4"
         buildConfigField("String", "START_URL", "\"https://front-transport-chi.vercel.app/?app=1#/\"")
     }
 
