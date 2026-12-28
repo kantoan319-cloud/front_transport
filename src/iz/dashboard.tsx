@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { ChevronDown, ChevronUp } from 'lucide-react'
+import { ChevronDown, ChevronUp, GraduationCap } from 'lucide-react'
 import { useApp } from './components'
 
 export interface DashLink {
@@ -50,6 +50,14 @@ export function DashboardShell({
           placeholder={t('sidebar.search')}
           aria-label={t('sidebar.searchLabel')}
         />
+        <button
+          type="button"
+          className="iz-side-tuto"
+          onClick={() => window.dispatchEvent(new Event('izotra:tuto'))}
+        >
+          <GraduationCap size={16} />
+          {t('tuto.open')}
+        </button>
         {visibles.map((link, index) => (
           <a
             key={link.path}
