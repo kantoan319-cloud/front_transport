@@ -1150,3 +1150,83 @@ html[data-theme='dark'] .iz-admin-dash-bg {
   .iz-tuto-card { animation: iz-auth-in .35s cubic-bezier(.2, .8, .2, 1) both; }
   .iz-tuto-target { animation: iz-tuto-pulse 1.6s ease-in-out infinite; }
 }
+
+/* ---------- Application Android : fond animé et interface tactile ---------- */
+.iz-app--native { position: relative; isolation: isolate; background: transparent; }
+.iz-app--native::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(60% 45% at 12% 8%, rgb(var(--tx-vert) / .16), transparent 70%),
+    radial-gradient(50% 40% at 92% 22%, rgb(var(--tx-manga) / .14), transparent 70%),
+    radial-gradient(60% 50% at 50% 100%, rgb(var(--tx-vert) / .12), transparent 70%),
+    rgb(var(--bg-gray-50));
+  background-size: 140% 140%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .iz-app--native::before { animation: iz-app-bg 18s ease-in-out infinite alternate; }
+}
+@keyframes iz-app-bg {
+  0% { background-position: 0% 0%, 100% 0%, 50% 100%; }
+  100% { background-position: 20% 10%, 80% 15%, 45% 85%; }
+}
+
+/* Barre d'onglets basse : icône dans une pastille qui rebondit. */
+.iz-app--native .iz-tabbar {
+  background: rgb(var(--surface) / .92);
+  backdrop-filter: blur(18px) saturate(1.3);
+  border-top: 1px solid rgb(var(--tx-vert) / .18);
+  box-shadow: 0 -10px 28px -16px rgb(0 0 0 / .35);
+}
+.iz-app--native .iz-tabbar a {
+  position: relative; gap: 4px; padding: 8px 2px 9px; min-height: 58px;
+  transition: color .2s ease, transform .15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.iz-app--native .iz-tabbar a svg {
+  padding: 3px; width: 30px; height: 30px; border-radius: 10px;
+  transition: transform .25s cubic-bezier(.34, 1.56, .64, 1), background .2s ease, color .2s ease;
+}
+.iz-app--native .iz-tabbar a:active svg { transform: scale(.86); }
+.iz-app--native .iz-tabbar a.active { color: rgb(var(--tx-vert)); }
+.iz-app--native .iz-tabbar a.active svg {
+  background: rgb(var(--tx-vert) / .14);
+  box-shadow: 0 6px 14px -8px rgb(var(--tx-vert) / .8);
+  transform: translateY(-2px);
+}
+.iz-app--native .iz-tabbar a.active::before {
+  content: ''; position: absolute; top: 0; left: 50%; width: 26px; height: 3px;
+  border-radius: 0 0 4px 4px; background: rgb(var(--tx-vert));
+  transform: translateX(-50%);
+}
+@keyframes iz-tab-pill { from { width: 0; opacity: 0; } to { width: 26px; opacity: 1; } }
+@keyframes iz-tab-pop { 0% { transform: translateY(0) scale(.8); } 60% { transform: translateY(-4px) scale(1.12); } 100% { transform: translateY(-2px) scale(1); } }
+@media (prefers-reduced-motion: no-preference) {
+  .iz-app--native .iz-tabbar a.active::before { animation: iz-tab-pill .3s cubic-bezier(.34, 1.56, .64, 1) both; }
+  .iz-app--native .iz-tabbar a.active svg { animation: iz-tab-pop .35s cubic-bezier(.34, 1.56, .64, 1) both; }
+}
+
+/* En-tête translucide et appui plus franc sur les boutons. */
+.iz-app--native .iz-header {
+  background: rgb(var(--surface) / .82);
+  border-bottom-color: rgb(var(--tx-vert) / .16);
+}
+.iz-app--native a, .iz-app--native button { -webkit-tap-highlight-color: transparent; }
+.iz-app--native .iz-btn, .iz-app--native .iz-icon-btn, .iz-app--native .iz-menu-toggle { min-height: 44px; }
+.iz-app--native .iz-icon-btn { min-width: 44px; }
+.iz-app--native .iz-btn-sm { min-height: 40px; }
+.iz-app--native .iz-btn { transition: transform .12s ease, background .2s ease, box-shadow .2s ease; }
+.iz-app--native .iz-btn:not(:disabled):active { transform: scale(.96); }
+.iz-app--native .iz-card-hover:active, .iz-app--native .iz-stat-card:active { transform: scale(.98); }
+.iz-app--native .iz-input, .iz-app--native .iz-select, .iz-app--native .iz-textarea {
+  min-height: 46px; padding-top: 10px; padding-bottom: 10px;
+}
+
+/* Apparition douce des blocs à chaque page. */
+@keyframes iz-native-rise { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .iz-app--native .iz-main .iz-card,
+  .iz-app--native .iz-main .iz-stat-card { animation: iz-native-rise .32s cubic-bezier(.2, .8, .2, 1) both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .iz-app--native .iz-tabbar a svg, .iz-app--native .iz-btn { transition: none; }
+}
