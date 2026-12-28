@@ -104,7 +104,17 @@ export function DataTable<T>({
   const [sort, setSort] = useState(initialSort)
   const [ascending, setAscending] = useState(true)
   // Application Android : la mosaique est le mode par defaut (moins de defilement).
-  const [view, setView] = useState<'list' | 'grid' | 'group'>(() => (isAppMode() ? 'grid' : 'list'))
+  // Choix de vue retenu pendant la session ; en app Android, la mosaique par defaut.
+  const [view, setView] = useState<'list' | 'grid' | 'group'>(() => {
+    try {
+      const memo = window.sessionStorage.getItem('izotra-table-view')
+      if (memo === 'grid' || memo === 'list' || memo === 'group') return memo as 'list' | 'grid' | 'group'
+    } catch { /* stockage indisponible */ }
+    return isAppMode() ? 'grid' : 'list'
+  })
+  useEffect(() => {
+    try { window.sessionStorage.setItem('izotra-table-view', view) } catch { /* stockage indisponible */ }
+  }, [view])
   const [page, setPage] = useState(1)
 
   const sortable = useMemo(() => columns.filter((column) => column.sortValue), [columns])
@@ -242,14 +252,19 @@ export function DataTable<T>({
     <>
       <div className="iz-list-tools">
         {showSearch && (
-          <input
-            className="iz-input iz-list-search"
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={searchPlaceholder ?? t('common.search')}
-            aria-label={t('common.search')}
-          />
+          <span className="iz-list-search-wrap">
+            <input
+              className="iz-input iz-list-search"
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={searchPlaceholder ?? t('common.search')}
+              aria-label={t('common.search')}
+            />
+            {query && (
+              <button type="button" className="iz-list-search-clear" onClick={() => setQuery('')} aria-label={t('common.clear')} title={t('common.clear')}>×</button>
+            )}
+          </span>
         )}
         {sortable.length > 0 && (
           <div className="iz-flex iz-list-sort">

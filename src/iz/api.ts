@@ -189,6 +189,9 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     } catch {
       /* réponse non JSON */
     }
+    if (response.status === 401 && !path.startsWith('/auth/') && path !== '/auth/me') {
+      try { window.dispatchEvent(new Event('izotra:session-expired')) } catch { /* page sans fenêtre */ }
+    }
     throw new IZApiError(message, response.status)
   }
   if (response.status === 204) return undefined as T

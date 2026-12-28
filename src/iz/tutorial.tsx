@@ -8,7 +8,7 @@ interface Etape {
 }
 
 /* Description affichée pour chaque bouton du menu (clé i18n). */
-const TEXTES: Record<string, string> = {
+export const TEXTES: Record<string, string> = {
   '/admin': 'tuto.page.dashboard',
   '/controle': 'tuto.page.dashboard',
   '/notifications': 'tuto.page.notifications',

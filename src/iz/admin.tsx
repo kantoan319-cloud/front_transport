@@ -18,7 +18,7 @@ import {
 import { DataTable } from './DataTable'
 import type { DataColumn, TableSelection } from './DataTable'
 import { DashboardShell } from './dashboard'
-import { downloadQrSheetPdf, downloadReceiptA4, downloadRegisterPdf, downloadReportPdf, printReceipt, printRegisterPdf } from '../documentPdf'
+import { downloadQrSheetPdf, downloadReceiptA4, downloadRegisterPdf, downloadReportPdf, downloadSectionsPdf, printReceipt, printRegisterPdf } from '../documentPdf'
 import type { RegisterPayload } from '../documentPdf'
 import { photoDataUrl } from './photo'
 import { CredentialsBadgesDialog } from './badges'
@@ -1071,7 +1071,6 @@ export function AdminPayments() {
 
   const exportPaymentsPdf = async () => {
     try {
-      const { downloadSectionsPdf } = await import('../documentPdf')
       await downloadSectionsPdf({
         filename: 'Rapport_paiements.pdf',
         title: t('admin.payDash.title'),

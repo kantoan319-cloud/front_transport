@@ -25,6 +25,7 @@ import { AdminControllerProfiles, ControllerProfilePage } from './profiles'
 import { ErrorBoundary } from './ErrorBoundary'
 import { ControllerPresence } from './presence'
 import { Tutorial } from './tutorial'
+import { ApkUpdateBanner } from './update'
 import { PrivacyPage } from './legal'
 import { isAppMode } from './appmode'
 
@@ -185,6 +186,7 @@ export function IzApp() {
         {t('nav.skipContent')}
       </a>
       <Header />
+      <ApkUpdateBanner />
       <OfflineBanner />
       <main className="iz-main" id="contenu" tabIndex={-1}>
         <div className="iz-container-wide">

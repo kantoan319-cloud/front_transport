@@ -18,11 +18,12 @@ import { translateError, translateValue } from './i18n'
 import { ajouterScan } from './offline-scan'
 import { AgentIdentityButton, AgentProfileDialog } from './profiles'
 
+import { isAppMode } from './appmode'
+
 const when = (value?: string | null) => (value ? String(value).slice(0, 16).replace('T', ' ') : '—')
 
-export function ControlLayout({ children }: { children: ReactNode }) {
-  const { t, navigate } = useApp()
-  const links = [
+export function controlLinks(t: (key: string) => string) {
+  return [
     { path: '/controle', label: t('control.dashboard'), icon: <LayoutDashboard size={17} /> },
     { path: '/notifications', label: t('nav.notifications'), icon: <Bell size={17} />, badge: true },
     { path: '/controle/scan', label: t('control.scanTitle'), icon: <Search size={17} /> },
@@ -37,6 +38,11 @@ export function ControlLayout({ children }: { children: ReactNode }) {
     { path: '/controle/profil', label: t('control.myProfile'), icon: <UserRound size={17} /> },
     { path: '/controle/manuel', label: t('control.manual'), icon: <BookOpen size={17} /> },
   ]
+}
+
+export function ControlLayout({ children }: { children: ReactNode }) {
+  const { t, navigate } = useApp()
+  const links = controlLinks(t)
   return (
     <DashboardShell
       title={t('nav.control')}
@@ -86,6 +92,25 @@ export function ControlDashboard() {
               <p className="iz-muted iz-small">{data?.signals?.nouveaux ?? 0} {t('control.signals')}</p>
             </button>
           </div>
+          {isAppMode() && (
+            <section className="iz-section" style={{ marginTop: 22 }}>
+              <div className="iz-section-head"><h2>{t('control.menu')}</h2></div>
+              <div className="iz-mosaic">
+                {controlLinks(t).filter((link) => link.path !== '/controle').map((link) => (
+                  <button
+                    key={link.path}
+                    type="button"
+                    className="iz-mosaic-card iz-card-hover"
+                    style={{ textAlign: 'left', alignItems: 'flex-start', cursor: 'pointer' }}
+                    onClick={() => navigate(link.path)}
+                  >
+                    <span className="iz-feature-icon">{link.icon}</span>
+                    <strong>{link.label}</strong>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
         </>
       )}
     </>
@@ -249,6 +274,7 @@ export function ScanPage() {
     try {
       const response = await izApi.scan({ immatriculation: plateFromQr(plate), observation, genererInfraction: false, ...position })
       setResult(response)
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(60)
       const statut = response.scan?.resultat
       notify(statut ? translateValue(lang, statut) : '', statut === 'Conforme' ? 'success' : 'error')
     } catch (error) {

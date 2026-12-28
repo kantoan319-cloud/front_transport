@@ -1290,3 +1290,24 @@ html[data-theme='dark'] .iz-admin-dash-bg {
   .iz-app--native .iz-mosaic { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .iz-app--native .iz-grid-2, .iz-app--native .iz-grid-3, .iz-app--native .iz-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ---------- Squelette de chargement ---------- */
+.iz-loading-skeleton { display: grid; gap: 12px; padding: 4px 0; }
+.iz-skel { display: block; height: 62px; border-radius: 14px; background: linear-gradient(90deg, rgb(var(--bd-gray-200) / .45) 25%, rgb(var(--bd-gray-200) / .15) 50%, rgb(var(--bd-gray-200) / .45) 75%); background-size: 200% 100%; animation: iz-shimmer 1.3s linear infinite; }
+.iz-skel-title { height: 26px; width: 42%; }
+.iz-skel-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.iz-skel-line { height: 16px; }
+.iz-skel-short { width: 60%; }
+@media (max-width: 640px) { .iz-skel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { .iz-skel { animation: none; } }
+
+/* ---------- Recherche : bouton effacer ---------- */
+.iz-list-search-wrap { position: relative; display: inline-flex; width: min(300px, 100%); }
+.iz-list-search-wrap .iz-list-search { width: 100%; padding-right: 36px; }
+.iz-list-search-clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border: 0; border-radius: 8px; background: transparent; color: rgb(var(--tx-gray-600)); font-size: 1.2rem; line-height: 1; cursor: pointer; }
+.iz-list-search-clear:hover { background: rgb(var(--bg-gray-100)); color: rgb(var(--tx-black)); }
+@media (max-width: 640px) { .iz-list-search-wrap { width: 100%; } }
+
+/* ---------- Bannière de mise à jour (APK) ---------- */
+.iz-update { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 8px 14px; font-size: .82rem; font-weight: 650; background: linear-gradient(90deg, rgb(var(--tx-vert) / .16), rgb(var(--tx-manga) / .16)); color: rgb(var(--tx-black)); border-bottom: 1px solid rgb(var(--tx-vert) / .25); }
+.iz-update a { display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; border-radius: 999px; background: rgb(var(--tx-vert)); color: #fff; font-weight: 700; }

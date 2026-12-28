@@ -142,6 +142,12 @@ public class MainActivity extends Activity {
 
     /** La page signale son role : seul un controleur connecte active le service. */
     public class PresenceBridge {
+        /** Numero de version de l'APK, lu par la page pour proposer une mise a jour. */
+        @JavascriptInterface
+        public int getVersionCode() {
+            return BuildConfig.VERSION_CODE;
+        }
+
         @JavascriptInterface
         public void setPresence(boolean actif) {
             runOnUiThread(() -> {

@@ -20,3 +20,27 @@ describe('formatDate', () => {
     expect(formatDate('pas une date')).toBe('pas une date')
   })
 })
+
+import { dictionary, translate } from './i18n'
+
+describe('dictionnaire fr / mg', () => {
+  it('chaque clé a un texte français et un texte malgache', () => {
+    const manquants = Object.entries(dictionary)
+      .filter(([, entry]) => !entry.fr?.trim() || !entry.mg?.trim())
+      .map(([key]) => key)
+    expect(manquants).toEqual([])
+  })
+
+  it('les variables {{...}} sont les mêmes dans les deux langues', () => {
+    const vars = (text: string) => [...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort().join(',')
+    const differents = Object.entries(dictionary)
+      .filter(([, entry]) => vars(entry.fr) !== vars(entry.mg))
+      .map(([key]) => key)
+    expect(differents).toEqual([])
+  })
+
+  it('remplace les variables et laisse une clé inconnue telle quelle', () => {
+    expect(translate('fr', 'tuto.step', { current: 2, total: 5 })).toContain('2')
+    expect(translate('fr', 'cle.inconnue')).toBe('cle.inconnue')
+  })
+})

@@ -214,6 +214,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('online', rejouer)
   }, [user, lang])
 
+  // Session expirée : retour à la connexion avec un message clair.
+  useEffect(() => {
+    const expire = () => {
+      if (!user) return
+      setUser(null)
+      setToast({ message: translate(lang, 'session.expired'), type: 'error' })
+      navigate('/connexion')
+    }
+    window.addEventListener('izotra:session-expired', expire)
+    return () => window.removeEventListener('izotra:session-expired', expire)
+  }, [user, lang, navigate, setToast, setUser])
+
   const value = useMemo<AppContextValue>(
     () => ({
       lang, setLang, theme, toggleTheme, fontScale, setFontScale, t, user, userLoading,
@@ -589,7 +601,16 @@ export function geolocate(timeout = 8000): Promise<{ latitude: number; longitude
 
 export function Loading() {
   const { t } = useApp()
-  return <div className="iz-loading"><span className="iz-spinner" />{t('common.loading')}</div>
+  return (
+    <div className="iz-loading-skeleton" role="status" aria-busy="true" aria-label={t('common.loading')}>
+      <span className="iz-skel iz-skel-title" />
+      <div className="iz-skel-grid">
+        <span className="iz-skel" /><span className="iz-skel" /><span className="iz-skel" /><span className="iz-skel" />
+      </div>
+      <span className="iz-skel iz-skel-line" />
+      <span className="iz-skel iz-skel-line iz-skel-short" />
+    </div>
+  )
 }
 
 export function Empty({ message }: { message?: string }) {
@@ -688,16 +709,32 @@ export function Modal({
   title, onClose, children, footer, wide,
 }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
   const { t } = useApp()
+  const dialogRef = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
+    const precedent = document.activeElement as HTMLElement | null
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape') { onClose(); return }
+      if (event.key !== 'Tab') return
+      const boite = dialogRef.current
+      if (!boite) return
+      const focusables = boite.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
+      if (!focusables.length) return
+      const premier = focusables[0]
+      const dernier = focusables[focusables.length - 1]
+      if (event.shiftKey && document.activeElement === premier) { event.preventDefault(); dernier.focus() }
+      else if (!event.shiftKey && document.activeElement === dernier) { event.preventDefault(); premier.focus() }
     }
+    const depart = dialogRef.current?.querySelector<HTMLElement>('button, input, select, textarea, a[href]')
+    if (depart && dialogRef.current && !dialogRef.current.contains(document.activeElement)) depart.focus()
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      precedent?.focus?.()
+    }
   }, [onClose])
   return (
     <div className="iz-overlay" onMouseDown={onClose}>
-      <div className={`iz-modal${wide ? ' iz-modal-wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} onMouseDown={(event) => event.stopPropagation()}>
+      <div ref={dialogRef} className={`iz-modal${wide ? ' iz-modal-wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} onMouseDown={(event) => event.stopPropagation()}>
         <div className="iz-modal-head">
           <h3>{title}</h3>
           <button className="iz-icon-btn" onClick={onClose} title={t('common.close')}><X size={18} /></button>

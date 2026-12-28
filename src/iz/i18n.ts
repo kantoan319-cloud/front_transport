@@ -2,7 +2,7 @@ export type Lang = 'fr' | 'mg'
 
 type Entry = { fr: string; mg: string }
 
-const dictionary: Record<string, Entry> = {
+export const dictionary: Record<string, Entry> = {
   'app.title': { fr: 'Gestion de Bus CU/ABE — Commune Urbaine d’Antsirabe', mg: 'Fitantanana Bus CU/ABE — Tanànan’Antsirabe' },
   'app.tagline': { fr: 'Mobilité urbaine intelligente', mg: 'Fivezana an-tanàn-dehibe marani-tsaina' },
   'nav.brand': { fr: 'Gestion de Bus', mg: 'Fitantanana Bus' },
@@ -139,6 +139,10 @@ const dictionary: Record<string, Entry> = {
   'Trop de tentatives de connexion. Réessayez dans quelques minutes.': { fr: 'Trop de tentatives de connexion. Réessayez dans quelques minutes.', mg: 'Be loatra ny fikasana hiditra. Andramo indray afaka minitra vitsy.' },
   'Trop de demandes de réinitialisation. Réessayez dans quelques minutes.': { fr: 'Trop de demandes de réinitialisation. Réessayez dans quelques minutes.', mg: 'Be loatra ny fangatahana fanavaozana tenimiafina. Andramo indray afaka minitra vitsy.' },
   'Si cette adresse correspond à un compte, une demande sera transmise à l’administration.': { fr: 'Si cette adresse correspond à un compte, une demande sera transmise à l’administration.', mg: 'Raha misy kaonty mifanaraka amin’ity adiresy ity dia halefa any amin’ny fitantanana ny fangatahana.' },
+  'session.expired': { fr: 'Votre session a expiré. Reconnectez-vous.', mg: 'Lany ny fotoana nidiranao. Midira indray.' },
+  'common.clear': { fr: 'Effacer', mg: 'Fafao' },
+  'update.available': { fr: 'Nouvelle version disponible', mg: 'Misy dika vaovao' },
+  'update.download': { fr: 'Mettre à jour', mg: 'Havaozina' },
   'notif.title': { fr: 'Notifications', mg: 'Fampandrenesana' },
   'notif.subtitle': { fr: 'Suivez les signalements, paiements, licences et mises en fourrière.', mg: 'Araho ny tatitra, fandoavam-bola, fahazoan-dàlana ary fampidirana am-ponja.' },
   'notif.all': { fr: 'Toutes', mg: 'Rehetra' },
@@ -332,6 +336,7 @@ const dictionary: Record<string, Entry> = {
   'control.scans': { fr: 'Contrôles récents', mg: 'Fanaraha-maso farany' },
   'control.infractions': { fr: 'Infractions', mg: 'Fandikan-dalàna' },
   'control.signals': { fr: 'Signalements à traiter', mg: 'Tatitra hokarakaraina' },
+  'control.menu': { fr: 'Menu de contrôle', mg: 'Menio fanaraha-maso' },
   'control.dashboard': { fr: 'Vue d’ensemble', mg: 'Fijery ankapobeny' },
   'control.process': { fr: 'Traiter', mg: 'Mikarakara' },
   'control.fourriere': { fr: 'Fourrière', mg: 'Fonja' },
