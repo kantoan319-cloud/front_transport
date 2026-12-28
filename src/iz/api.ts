@@ -318,6 +318,12 @@ export const izApi = {
     request<{ id: number }>(`/iz/admin/reports/${id}`, { method: 'DELETE' }),
   adminUnreadReports: () => request<{ count: number }>('/iz/admin/reports/unread'),
   adminTrashedReports: () => request<IZRecord[]>('/iz/admin/reports/trash'),
+  adminTrash: () => request<IZRecord[]>('/iz/admin/trash'),
+  restoreTrash: (id: number) =>
+    request<IZRecord>(`/iz/admin/trash/${id}/restore`, { method: 'POST' }),
+  purgeTrash: (id: number) =>
+    request<{ id: number }>(`/iz/admin/trash/${id}`, { method: 'DELETE' }),
+  emptyTrash: () => request<{ supprimes: number }>('/iz/admin/trash', { method: 'DELETE' }),
   restoreAdminReport: (id: number) =>
     request<{ id: number }>(`/iz/admin/reports/${id}/restore`, { method: 'POST' }),
   replyAdminReport: (id: number, reponse: string) =>

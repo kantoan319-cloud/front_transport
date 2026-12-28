@@ -1105,3 +1105,45 @@ html[data-theme='dark'] .iz-admin-dash-bg {
 /* Visionneuse : pincement et glissement entre photos. */
 .iz-photo-viewer, .iz-modal-content { touch-action: none; }
 .iz-photo-nav { font-size: 1.4rem; line-height: 1; }
+
+/* ---------- Connexion : animations ---------- */
+@keyframes iz-auth-in { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes iz-logo-float { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-4px) rotate(-2deg); } }
+@keyframes iz-auth-field { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes iz-auth-shine { 0%, 60% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+@keyframes iz-auth-bg { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+.iz-auth-wrap { background-image: radial-gradient(circle at 20% 20%, rgb(var(--tx-vert) / .09), transparent 55%), radial-gradient(circle at 80% 80%, rgb(var(--tx-vert) / .07), transparent 55%); background-size: 200% 200%; }
+.iz-auth-card .iz-btn-primary { position: relative; overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .iz-auth-wrap { animation: iz-auth-bg 12s ease-in-out infinite; }
+  .iz-auth-card { animation: iz-auth-in .5s cubic-bezier(.2, .8, .2, 1) both; }
+  .iz-auth-card .iz-brand-logo { animation: iz-logo-float 3.2s ease-in-out infinite; }
+  .iz-auth-card .iz-brand { animation: iz-auth-field .45s .08s ease both; }
+  .iz-auth-card .iz-center { animation: iz-auth-field .45s .15s ease both; }
+  .iz-auth-card .iz-form-grid > * { animation: iz-auth-field .45s ease both; }
+  .iz-auth-card .iz-form-grid > :nth-child(1) { animation-delay: .22s; }
+  .iz-auth-card .iz-form-grid > :nth-child(2) { animation-delay: .3s; }
+  .iz-auth-card .iz-form-grid > :nth-child(3) { animation-delay: .38s; }
+  .iz-auth-card .iz-form-grid > :nth-child(4) { animation-delay: .46s; }
+  .iz-auth-card .iz-btn-primary::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 35%) 50%, transparent 70%); transform: translateX(-120%); animation: iz-auth-shine 2.8s ease-in-out infinite; pointer-events: none; }
+}
+
+/* ---------- Tutoriel après connexion ---------- */
+.iz-tuto-overlay { position: fixed; inset: 0; z-index: 4000; display: grid; place-items: center; padding: 20px; background: rgb(8 18 14 / .55); backdrop-filter: blur(3px); }
+.iz-tuto-card { width: min(430px, 100%); background: rgb(var(--surface)); color: rgb(var(--tx-black)); border: 1px solid rgb(var(--bd-gray-200)); border-radius: 18px; padding: 22px; box-shadow: 0 30px 60px -20px rgb(0 0 0 / .45); }
+.iz-tuto-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.iz-tuto-icon { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; color: #fff; background: linear-gradient(140deg, rgb(var(--tx-vert)), rgb(var(--tx-vertFonce, var(--tx-vert)))); box-shadow: 0 10px 22px -12px rgb(var(--tx-vert) / .9); flex: none; }
+.iz-tuto-step { font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: rgb(var(--tx-gray-600)); }
+.iz-tuto-close { margin-left: auto; width: 32px; height: 32px; border: 0; border-radius: 9px; background: transparent; color: rgb(var(--tx-gray-600)); font-size: 1.35rem; line-height: 1; cursor: pointer; }
+.iz-tuto-close:hover { background: rgb(var(--bg-gray-100)); color: rgb(var(--tx-black)); }
+.iz-tuto-card h3 { margin: 0 0 8px; font-size: 1.12rem; }
+.iz-tuto-card p { margin: 0 0 16px; font-size: .88rem; line-height: 1.6; color: rgb(var(--tx-gray-600)); }
+.iz-tuto-dots { display: flex; gap: 7px; margin-bottom: 18px; }
+.iz-tuto-dots span { width: 8px; height: 8px; border-radius: 999px; background: rgb(var(--bd-gray-200)); transition: width .2s ease, background .2s ease; }
+.iz-tuto-dots span.is-active { width: 24px; background: rgb(var(--tx-vert)); }
+.iz-tuto-actions { display: flex; align-items: center; gap: 8px; }
+@media (prefers-reduced-motion: no-preference) {
+  .iz-tuto-overlay { animation: iz-fade .2s ease both; }
+  .iz-tuto-card { animation: iz-auth-in .35s cubic-bezier(.2, .8, .2, 1) both; }
+  .iz-tuto-icon { animation: iz-pop .4s ease; }
+}

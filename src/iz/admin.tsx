@@ -91,6 +91,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
     { path: '/controle/fourriere', label: t('control.fourriere'), icon: <Warehouse size={17} /> },
     { path: '/controle/signals', label: t('admin.signalements'), icon: <Siren size={17} /> },
     { path: '/admin/rapports', label: t('report.menu'), icon: <FileText size={17} />, reportBadge: true },
+    { path: '/admin/corbeille', label: t('trash.menu'), icon: <Trash2 size={17} /> },
     { path: '/admin/cooperatives', label: t('nav.coops'), icon: <Handshake size={17} /> },
     { path: '/admin/owners', label: t('admin.owners'), icon: <Users size={17} /> },
     { path: '/admin/lines', label: t('admin.lines'), icon: <Route size={17} /> },
@@ -2656,6 +2657,114 @@ export function AdminReports() {
                 onClick={() => void deleteReport(row)}
               >
                 {deleting === Number(row.id) ? t('admin.deleting') : t('common.delete')}
+              </button>
+            </div>
+          )}
+        />
+      )}
+    </>
+  )
+}
+
+/** Corbeille générale : restaurer ou supprimer définitivement les éléments supprimés. */
+export function AdminTrash() {
+  const { t, lang, notify } = useApp()
+  const { data, loading, error, reload } = useAsync(() => izApi.adminTrash(), [])
+  const [filtre, setFiltre] = useState('')
+  const [busy, setBusy] = useState<number | null>(null)
+  const [emptying, setEmptying] = useState(false)
+  const lignes = data ?? []
+  const entites = [...new Set(lignes.map((row) => String(row.entite ?? '')))].sort()
+  const visibles = filtre ? lignes.filter((row) => String(row.entite ?? '') === filtre) : lignes
+
+  const restore = async (row: IZRecord) => {
+    setBusy(Number(row.id))
+    try {
+      await izApi.restoreTrash(Number(row.id))
+      await reload()
+      notify(t('trash.restored'), 'success')
+    } catch (reason) {
+      notify(translateError(lang, reason, 'common.error'), 'error')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const purge = async (row: IZRecord) => {
+    if (!window.confirm(t('trash.purgeConfirm', { label: String(row.libelle ?? '') }))) return
+    setBusy(Number(row.id))
+    try {
+      await izApi.purgeTrash(Number(row.id))
+      await reload()
+      notify(t('trash.purged'), 'success')
+    } catch (reason) {
+      notify(translateError(lang, reason, 'common.error'), 'error')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const empty = async () => {
+    if (emptying || !lignes.length) return
+    if (!window.confirm(t('trash.emptyConfirm'))) return
+    setEmptying(true)
+    try {
+      await izApi.emptyTrash()
+      await reload()
+      notify(t('trash.emptied'), 'success')
+    } catch (reason) {
+      notify(translateError(lang, reason, 'common.error'), 'error')
+    } finally {
+      setEmptying(false)
+    }
+  }
+
+  return (
+    <>
+      <PageHead
+        title={t('trash.title')}
+        subtitle={t('trash.subtitle')}
+        action={(
+          <button type="button" className="iz-btn iz-btn-danger" disabled={emptying || !lignes.length} onClick={() => void empty()}>
+            <Trash2 size={15} aria-hidden="true" /> {t('trash.empty')}
+          </button>
+        )}
+      />
+      {error && (
+        <Alert type="error">
+          {error}{' '}
+          <button type="button" className="iz-btn iz-btn-outline iz-btn-sm" onClick={() => void reload()}>{t('common.retry')}</button>
+        </Alert>
+      )}
+      <div className="iz-flex iz-wrap" style={{ gap: 8, marginBottom: 14 }}>
+        <select className="iz-select" style={{ maxWidth: 260 }} aria-label={t('trash.type')} value={filtre} onChange={(event) => setFiltre(event.target.value)}>
+          <option value="">{t('trash.allTypes')}</option>
+          {entites.map((entite) => (
+            <option key={entite} value={entite}>{t(`trash.type.${entite}`)}</option>
+          ))}
+        </select>
+      </div>
+      {loading ? <Loading /> : (
+        <DataTable
+          rows={visibles}
+          rowKey={(row) => String(row.id)}
+          rowLabel={(row) => String(row.libelle ?? row.id)}
+          searchText={(row) => [row.libelle, row.entite, row.supprimePar].join(' ')}
+          initialSort="supprimeLe"
+          empty={<Empty message={t('trash.emptyList')} />}
+          columns={[
+            { key: 'libelle', label: t('trash.item'), sortValue: (row) => String(row.libelle ?? ''), render: (row) => <strong>{String(row.libelle ?? '')}</strong> },
+            { key: 'entite', label: t('trash.type'), sortValue: (row) => String(row.entite ?? ''), render: (row) => <span className="iz-badge">{t(`trash.type.${String(row.entite ?? '')}`)}</span> },
+            { key: 'supprimeLe', label: t('common.date'), sortValue: (row) => String(row.supprimeLe ?? ''), render: (row) => <span className="iz-small iz-nowrap">{when(row.supprimeLe)}</span> },
+            { key: 'supprimePar', label: t('trash.deletedBy'), sortValue: (row) => String(row.supprimePar ?? ''), render: (row) => <span className="iz-small">{String(row.supprimePar ?? '—')}</span> },
+          ]}
+          actions={(row) => (
+            <div className="iz-flex iz-wrap" style={{ gap: 6 }}>
+              <button type="button" className="iz-btn iz-btn-primary iz-btn-sm" disabled={busy === Number(row.id)} onClick={() => void restore(row)}>
+                {busy === Number(row.id) ? t('common.saving') : t('trash.restore')}
+              </button>
+              <button type="button" className="iz-btn iz-btn-danger iz-btn-sm" disabled={busy === Number(row.id)} onClick={() => void purge(row)}>
+                {t('common.delete')}
               </button>
             </div>
           )}

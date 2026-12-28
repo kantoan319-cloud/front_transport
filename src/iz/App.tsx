@@ -12,7 +12,7 @@ import {
 } from './control'
 import {
   AdminActivity, AdminAnalytics, AdminCooperatives, AdminDashboard, AdminLayout, AdminLicences,
-  AdminOwners, AdminPatentes, AdminPayments, AdminPaymentsRegister, AdminReports, AdminRequests,
+  AdminOwners, AdminPatentes, AdminPayments, AdminPaymentsRegister, AdminReports, AdminTrash, AdminRequests,
   AdminUsers, AdminVehicles,
 } from './admin'
 import { AdminAttestations } from './attestations'
@@ -24,6 +24,7 @@ import { NotificationsPage } from './notifications'
 import { AdminControllerProfiles, ControllerProfilePage } from './profiles'
 import { ErrorBoundary } from './ErrorBoundary'
 import { ControllerPresence } from './presence'
+import { Tutorial } from './tutorial'
 import { PrivacyPage } from './legal'
 import { isAppMode } from './appmode'
 
@@ -156,6 +157,7 @@ export function IzApp() {
       else if (path === '/admin/patentes') content = <AdminPatentes />
       else if (path === '/admin/backup') content = <AdminBackup />
       else if (path === '/admin/rapports') content = <AdminReports />
+      else if (path === '/admin/corbeille') content = <AdminTrash />
       else if (path === '/admin/licenses') content = <AdminLicences />
       else if (path === '/admin/payments') content = <AdminPayments />
       else if (path === '/admin/payments/register') content = <AdminPaymentsRegister />
@@ -192,6 +194,7 @@ export function IzApp() {
       <Footer />
       {isAppMode() && <AppTabBar />}
       <ControllerPresence />
+      <Tutorial />
       <Toast />
     </div>
   )
