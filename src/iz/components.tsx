@@ -276,7 +276,25 @@ export function Header() {
   const appMode = isAppMode()
   const baseLinks = appMode ? [] : publicLinks
   const sansSuivi = profile !== null
-  const links = isDashboard
+  // Application Android : dans les tableaux de bord, l'en-tete affiche seulement le menu de controle.
+  const controlMenu = [
+    { path: '/controle', key: 'control.dashboard' },
+    { path: '/controle/scan', key: 'control.scanTitle' },
+    { path: '/controle/signals', key: 'control.signals' },
+    { path: '/controle/vehicules', key: 'control.vehicles' },
+    { path: '/controle/proprietaires', key: 'control.owners' },
+    { path: '/controle/scans', key: 'control.scans' },
+    { path: '/controle/infractions', key: 'control.infractions' },
+    { path: '/controle/rapports', key: 'report.menu' },
+    { path: '/controle/fourriere', key: 'control.fourriere' },
+    { path: '/signaler', key: 'control.makeSignal' },
+    { path: '/controle/profil', key: 'control.myProfile' },
+    { path: '/controle/manuel', key: 'control.manual' },
+    { path: '/notifications', key: 'nav.notifications' },
+  ]
+  const links = appMode && isDashboard
+    ? controlMenu
+    : isDashboard
     ? [
         publicLinks[0],
         { path: dashboardPath, key: dashboardPath === '/admin' ? 'nav.admin' : 'nav.control' },
