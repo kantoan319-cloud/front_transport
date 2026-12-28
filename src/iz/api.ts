@@ -483,6 +483,7 @@ export const izApi = {
     request<{ id: number; nonLues: number }>(`/iz/notifications/${id}/read`, { method: 'PATCH' }),
   readAllNotifications: () =>
     request<{ nonLues: number }>('/iz/notifications/read-all', { method: 'PATCH' }),
+    deleteAllNotifications: () => request<{ supprimes: number }>('/iz/notifications/all', { method: 'DELETE' }),
 
   exportXlsx: async (cible: string) => {
     const response = await fetch(`${BASE}/iz/admin/export/${encodeURIComponent(cible)}`, {

@@ -7,7 +7,7 @@ import {
 import { izApi } from './api'
 import type { IZRecord } from './api'
 import { translateError, translateValue } from './i18n'
-import { Empty, Loading, PageHead, StatusBadge, useApp, useAsync } from './components'
+import { ConfirmDialog, Empty, Loading, PageHead, StatusBadge, useApp, useAsync } from './components'
 
 const when = (value?: string | null) => (value ? String(value).slice(0, 16).replace('T', ' ') : '—')
 
@@ -23,7 +23,9 @@ const ICONES: Record<string, LucideIcon> = {
 }
 
 export function NotificationsPage() {
-  const { t, lang, navigate, notify, refreshUnread } = useApp()
+  const { t, lang, navigate, notify, refreshUnread, user } = useApp()
+  const estSuperAdmin = user?.role === 'superadmin'
+  const [confirmer, setConfirmer] = useState(false)
   const [filtre, setFiltre] = useState<'tout' | 'non-lu'>('tout')
   const { data, loading, reload } = useAsync(
     () => izApi.notifications(filtre, 150),
@@ -51,6 +53,18 @@ export function NotificationsPage() {
       await reload()
       await refreshUnread()
       notify(t('notif.markAllDone'), 'success')
+    } catch (error) {
+      notify(translateError(lang, error, 'common.error'), 'error')
+    }
+  }
+
+  const deleteAll = async () => {
+    setConfirmer(false)
+    try {
+      await izApi.deleteAllNotifications()
+      await reload()
+      await refreshUnread()
+      notify(t('notif.deleteAllDone'), 'success')
     } catch (error) {
       notify(translateError(lang, error, 'common.error'), 'error')
     }
@@ -85,6 +99,16 @@ export function NotificationsPage() {
             >
               {t('notif.markAll')}
             </button>
+            {estSuperAdmin && (
+              <button
+                type="button"
+                className="iz-btn iz-btn-danger iz-btn-sm"
+                disabled={items.length === 0}
+                onClick={() => setConfirmer(true)}
+              >
+                {t('notif.deleteAll')}
+              </button>
+            )}
           </div>
         }
       />
@@ -120,6 +144,13 @@ export function NotificationsPage() {
             )
           })}
         </div>
+      )}
+      {confirmer && (
+        <ConfirmDialog
+          message={t('notif.deleteAllConfirm')}
+          onCancel={() => setConfirmer(false)}
+          onConfirm={() => void deleteAll()}
+        />
       )}
     </>
   )
