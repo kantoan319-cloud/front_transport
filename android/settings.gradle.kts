@@ -16,3 +16,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "GestionBus"
 include(":app")
+
+include(":native")

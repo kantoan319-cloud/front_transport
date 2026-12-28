@@ -29,3 +29,6 @@ android/.gradle
 android/.kotlin
 android/build
 android/app/build
+
+# Module natif : sortie de build
+android/native/build/
