@@ -2294,6 +2294,7 @@ export function AdminReports() {
   const { t, lang, notify } = useApp()
   const { data, loading, error, reload } = useAsync(() => izApi.adminReports(), [])
   const [busy, setBusy] = useState<number | null>(null)
+  const [deleting, setDeleting] = useState<number | null>(null)
   const [sending, setSending] = useState(false)
   const [pdfBusy, setPdfBusy] = useState<number | null>(null)
   const [sujet, setSujet] = useState('')
@@ -2309,6 +2310,21 @@ export function AdminReports() {
       notify(translateError(lang, reason, 'common.error'), 'error')
     } finally {
       setBusy(null)
+    }
+  }
+
+  const deleteReport = async (row: IZRecord) => {
+    if (deleting !== null) return
+    if (!window.confirm(t('report.deleteConfirm', { subject: String(row.sujet ?? '') }))) return
+    setDeleting(Number(row.id))
+    try {
+      await izApi.deleteAdminReport(Number(row.id))
+      await reload()
+      notify(t('report.deleted'), 'success')
+    } catch (reason) {
+      notify(translateError(lang, reason, 'common.error'), 'error')
+    } finally {
+      setDeleting(null)
     }
   }
 
@@ -2439,6 +2455,13 @@ export function AdminReports() {
                   {t('report.markRead')}
                 </button>
               )}
+              <button
+                className="iz-btn iz-btn-danger iz-btn-sm"
+                disabled={deleting === Number(row.id)}
+                onClick={() => void deleteReport(row)}
+              >
+                {deleting === Number(row.id) ? t('admin.deleting') : t('common.delete')}
+              </button>
             </div>
           )}
         />

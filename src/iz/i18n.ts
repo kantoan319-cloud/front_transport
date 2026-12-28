@@ -315,6 +315,8 @@ const dictionary: Record<string, Entry> = {
   'report.empty': { fr: 'Aucun rapport pour le moment.', mg: 'Tsy misy tatitra amin’izao.' },
   'report.received': { fr: 'Rapports reçus', mg: 'Tatitra voaray' },
   'report.receivedSubtitle': { fr: 'Rapports envoyés par les contrôleurs.', mg: 'Tatitra nalefan’ny mpanara-maso.' },
+  'report.deleteConfirm': { fr: 'Supprimer définitivement le rapport « {{subject}} » ?', mg: 'Hamafa tanteraka ny tatitra « {{subject}} » ve?' },
+  'report.deleted': { fr: 'Rapport supprimé.', mg: 'Voafafa ny tatitra.' },
   'control.manual': { fr: 'Manuel d’utilisation', mg: 'Boky torolalana' },
   'control.profileIncomplete': { fr: 'Votre profil agent est incomplet. Renseignez le CIN, la fonction, le matricule, le téléphone et la photo d’identité pour pouvoir scanner, signaler ou mettre un véhicule en fourrière.', mg: 'Tsy feno ny mombamomba anao mpanara-maso. Fenoy ny CIN, ny asa, ny laharana, ny telefaonina ary ny sarin’ny kara-panondro mba hahafahana manao scan, mitatera na mametraka fiara am-ponja.' },
   'control.completeProfile': { fr: 'Compléter mon profil', mg: 'Fenoy ny mombamomba ahy' },
