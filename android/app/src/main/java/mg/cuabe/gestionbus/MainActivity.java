@@ -57,6 +57,8 @@ public class MainActivity extends Activity {
         webView.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         webView.setBackgroundColor(Color.WHITE);
+        // Fondu d'entree : la page apparait en douceur au premier affichage.
+        webView.setAlpha(0f);
         setContentView(webView);
 
         WebSettings settings = webView.getSettings();
@@ -68,6 +70,8 @@ public class MainActivity extends Activity {
         settings.setBuiltInZoomControls(false);
         settings.setLoadWithOverviewMode(true);
         settings.setUseWideViewPort(true);
+        settings.setTextZoom(100);
+        settings.setLayoutAlgorithm(WebSettings.LayoutAlgorithm.TEXT_AUTOSIZING);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setMediaPlaybackRequiresUserGesture(true);
 
@@ -198,6 +202,9 @@ public class MainActivity extends Activity {
         public void onPageFinished(WebView view, String url) {
             super.onPageFinished(view, url);
             CookieManager.getInstance().flush();
+            if (view.getAlpha() < 1f) {
+                view.animate().alpha(1f).setDuration(280L).start();
+            }
         }
     }
 

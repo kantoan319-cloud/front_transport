@@ -1230,3 +1230,79 @@ html[data-theme='dark'] .iz-admin-dash-bg {
 @media (prefers-reduced-motion: reduce) {
   .iz-app--native .iz-tabbar a svg, .iz-app--native .iz-btn { transition: none; }
 }
+
+/* ---------- Application Android : page adaptée à l'écran ---------- */
+.iz-app--native .iz-main { padding: 10px 0 18px; }
+.iz-app--native .iz-container, .iz-app--native .iz-container-wide { width: min(100% - 20px, 1720px); }
+.iz-app--native .iz-footer { display: none; }
+.iz-app--native .iz-header-inner { height: 52px; gap: 10px; padding: 0; flex-wrap: nowrap; }
+.iz-app--native .iz-brand { font-size: 1.05rem; }
+.iz-app--native .iz-brand small { display: none; }
+.iz-app--native .iz-header-actions > span:first-child { display: none; }
+.iz-app--native .iz-header-actions { gap: 4px; flex-wrap: nowrap; }
+.iz-app--native .iz-page-head { margin-bottom: 12px; }
+.iz-app--native .iz-page-head h1 { font-size: 1.22rem; }
+.iz-app--native .iz-page-head p { font-size: .84rem; }
+.iz-app--native .iz-section { margin-bottom: 18px; }
+.iz-app--native .iz-section-head { margin-bottom: 10px; }
+.iz-app--native .iz-section-head h2 { font-size: 1.12rem; }
+.iz-app--native .iz-card { padding: 14px; border-radius: 16px; }
+.iz-app--native .iz-hero { padding: 22px; min-height: 0; border-radius: 18px; }
+.iz-app--native .iz-hero h1 { font-size: 1.5rem; }
+.iz-app--native .iz-hero p { font-size: .86rem; }
+.iz-app--native .iz-stat-card { padding: 12px; }
+.iz-app--native .iz-stat-card strong { font-size: 1.25rem; }
+.iz-app--native .iz-grid { gap: 10px; }
+.iz-app--native .iz-menu-toggle { padding: 10px 12px; }
+.iz-app--native .iz-dashboard { gap: 12px; }
+
+/* Animations supplémentaires (app native). */
+@keyframes iz-native-title { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@keyframes iz-native-bell { 0%, 100% { transform: rotate(0); } 15% { transform: rotate(-12deg); } 30% { transform: rotate(10deg); } 45% { transform: rotate(-6deg); } 60% { transform: rotate(3deg); } }
+@keyframes iz-native-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(var(--tx-rouge) / .45); } 70% { box-shadow: 0 0 0 8px rgb(var(--tx-rouge) / 0); } }
+@keyframes iz-native-slide-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes iz-native-pop { 0% { opacity: 0; transform: scale(.9); } 70% { transform: scale(1.02); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes iz-native-glow { 0%, 100% { box-shadow: 0 0 0 0 rgb(var(--tx-vert) / 0); } 50% { box-shadow: 0 0 0 4px rgb(var(--tx-vert) / .16); } }
+
+.iz-app--native .iz-page-head h1 {
+  background: linear-gradient(90deg, rgb(var(--tx-black)) 0%, rgb(var(--tx-vert)) 45%, rgb(var(--tx-black)) 90%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.iz-app--native .iz-bell:active svg { transform: rotate(-14deg); }
+.iz-app--native .iz-bell-badge { animation: iz-native-pulse 1.8s ease-out infinite; }
+.iz-app--native .iz-input:focus, .iz-app--native .iz-select:focus, .iz-app--native .iz-textarea:focus {
+  outline: none; border-color: rgb(var(--tx-vert));
+  box-shadow: 0 0 0 4px rgb(var(--tx-vert) / .16);
+  transition: box-shadow .2s ease, border-color .2s ease;
+}
+.iz-app--native .iz-btn-primary:active { animation: iz-native-glow .4s ease; }
+.iz-app--native .iz-menu-toggle:active { transform: scale(.98); }
+.iz-app--native .iz-menu-toggle { transition: transform .12s ease; }
+.iz-app--native .iz-sidebar.open { animation: iz-native-slide-up .22s ease both; }
+.iz-app--native .iz-sidebar a:active, .iz-app--native .iz-sidebar button:active { transform: scale(.97); }
+.iz-app--native .iz-sidebar a, .iz-app--native .iz-sidebar button { transition: transform .12s ease, background .2s ease; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .iz-app--native .iz-page-head h1 { animation: iz-native-title 6s ease-in-out infinite; }
+  .iz-app--native .iz-bell svg { transition: transform .2s ease; }
+  .iz-app--native .iz-modal, .iz-app--native .iz-modal-content { animation: iz-native-pop .28s cubic-bezier(.34, 1.56, .64, 1) both; }
+  .iz-app--native .iz-toast { animation: iz-native-slide-up .28s ease both; }
+  .iz-app--native .iz-stat-card { animation: iz-native-pop .3s cubic-bezier(.2, .8, .2, 1) both; }
+  .iz-app--native .iz-stat-card:nth-child(2) { animation-delay: .05s; }
+  .iz-app--native .iz-stat-card:nth-child(3) { animation-delay: .1s; }
+  .iz-app--native .iz-stat-card:nth-child(4) { animation-delay: .15s; }
+  .iz-app--native .iz-stat-card:nth-child(5) { animation-delay: .2s; }
+  .iz-app--native .iz-stat-card:nth-child(6) { animation-delay: .25s; }
+  .iz-app--native tbody tr:nth-child(1) { animation-delay: .02s; }
+  .iz-app--native tbody tr:nth-child(2) { animation-delay: .05s; }
+  .iz-app--native tbody tr:nth-child(3) { animation-delay: .08s; }
+  .iz-app--native tbody tr:nth-child(4) { animation-delay: .11s; }
+  .iz-app--native tbody tr:nth-child(5) { animation-delay: .14s; }
+  .iz-app--native tbody tr:nth-child(6) { animation-delay: .17s; }
+  .iz-app--native .iz-brand-logo { animation: iz-logo-float 3.4s ease-in-out infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .iz-app--native .iz-page-head h1 { background: none; color: rgb(var(--tx-black)); }
+  .iz-app--native .iz-bell-badge { animation: none; }
+}
