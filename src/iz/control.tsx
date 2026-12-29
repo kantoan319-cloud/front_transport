@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import LazyMap from './LazyMap'
 import type { MapPoint } from '../MapCanvas'
 import {
-  ArrowLeft, Bell, BookOpen, Bus, Check, CircleCheck, ClipboardList, FileText, LayoutDashboard,
+  ArrowLeft, Bell, BookOpen, Bus, Check, CircleCheck, ClipboardList, FileText, LayoutDashboard, LogOut,
   MapPin, Megaphone, Plus, Search, Smartphone, Trash2, TriangleAlert, UserRound, Users, Warehouse,
 } from 'lucide-react'
 import { BusInformation, QrScanner, plateFromQr } from './bus'
@@ -17,6 +17,7 @@ import { DataTable } from './DataTable'
 import { translateError, translateValue } from './i18n'
 import { ajouterScan } from './offline-scan'
 import { AgentIdentityButton, AgentProfileDialog } from './profiles'
+import { forgetLogin } from './appmode'
 
 
 const when = (value?: string | null) => (value ? String(value).slice(0, 16).replace('T', ' ') : '—')
@@ -80,6 +81,17 @@ export function ControlDashboard() {
               <strong>{link.label}</strong>
             </button>
           ))}
+          <button
+            type="button"
+            onClick={async () => {
+              await izApi.logout().catch(() => undefined)
+              forgetLogin()
+              window.location.reload()
+            }}
+          >
+            <span className="iz-feature-icon"><LogOut size={17} /></span>
+            <strong>{t('nav.logout')}</strong>
+          </button>
         </div>
       </section>
       {loading ? <Loading /> : (

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
 import {
-  Briefcase, Eye, Hash, IdCard, LayoutGrid, Mail, Phone, Rows3, Search, UserSearch,
+  Briefcase, Eye, Hash, IdCard, LayoutGrid, LogOut, Mail, Phone, Rows3, Search, UserSearch,
 } from 'lucide-react'
 import { izApi } from './api'
 import type { IZAgentProfile, IZRecord } from './api'
@@ -11,6 +11,7 @@ import {
 import { translateError } from './i18n'
 import { mediaUrl } from './media'
 import { photoDataUrl } from './photo'
+import { forgetLogin } from './appmode'
 
 const profileComplete = (profile: IZAgentProfile | IZRecord | null | undefined) =>
   ['cin', 'fonction', 'matricule', 'telephone', 'photoIdentite']
@@ -208,9 +209,20 @@ export function ControllerProfilePage() {
                 <IdentityPhotoField value={form.photoIdentite} onChange={(photo) => setForm({ ...form, photoIdentite: photo })} disabled={busy} />
               </Field>
             </div>
-            <div className="iz-flex iz-wrap" style={{ marginTop: 18 }}>
+            <div className="iz-flex iz-wrap" style={{ marginTop: 18, gap: 8 }}>
               <button className="iz-btn iz-btn-primary" disabled={busy} onClick={() => void save()}>
                 {busy ? t('common.saving') : t('profile.save')}
+              </button>
+              <button
+                className="iz-btn iz-btn-outline"
+                type="button"
+                onClick={async () => {
+                  await izApi.logout().catch(() => undefined)
+                  forgetLogin()
+                  window.location.reload()
+                }}
+              >
+                <LogOut size={15} /> {t('nav.logout')}
               </button>
             </div>
           </div>
