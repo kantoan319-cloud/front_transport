@@ -1502,12 +1502,12 @@ tbody tr:hover { background: #fbf8f0; box-shadow: inset 3px 0 0 var(--chalk); }
   border-radius: 13px;
   box-shadow: 0 12px 26px -14px rgba(0, 0, 0, 0.75);
 }
-.sidebar-brand .brand-mark--image { width: 46px; height: 46px; }
+.sidebar-brand .brand-mark--image { width: 56px; height: 56px; }
 .login-brand .brand-mark--image,
-.login-mobile-brand .brand-mark--image { width: 44px; height: 44px; }
+.login-mobile-brand .brand-mark--image { width: 54px; height: 54px; }
 .public-brand .brand-mark--image {
-  width: 46px;
-  height: 46px;
+  width: 56px;
+  height: 56px;
   border-radius: 14px;
   box-shadow: 0 10px 22px -12px rgba(43, 58, 50, 0.55);
 }
@@ -1515,7 +1515,7 @@ tbody tr:hover { background: #fbf8f0; box-shadow: inset 3px 0 0 var(--chalk); }
 .public-brand > span:last-child { gap: 1px; }
 @media (max-width: 760px) {
   .sidebar-brand .brand-mark--image,
-  .public-brand .brand-mark--image { width: 40px; height: 40px; }
+  .public-brand .brand-mark--image { width: 48px; height: 48px; }
 }
 
 /* ------------------- Rapport usager (portail public) ------------------- */
