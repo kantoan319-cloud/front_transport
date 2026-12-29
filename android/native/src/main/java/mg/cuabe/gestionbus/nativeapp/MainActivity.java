@@ -373,8 +373,6 @@ public class MainActivity extends Activity {
         tuileVehicules.setOnClickListener(v -> afficherVehicules(""));
         View tuileProfil = tuile("Mon profil", "Compte agent", 0xFF7C3AED);
         tuileProfil.setOnClickListener(v -> afficherProfil());
-        View tuileDeconnexion = tuile("Déconnexion", "Quitter le compte", 0xFFDC2626);
-        tuileDeconnexion.setOnClickListener(v -> deconnecter());
 
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, dp(74), 1f);
         tp.setMargins(dp(4), dp(4), dp(4), dp(4));
@@ -385,9 +383,6 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams tp3 = new LinearLayout.LayoutParams(0, dp(74), 1f);
         tp3.setMargins(dp(4), dp(4), dp(4), dp(4));
         rangee2.addView(tuileProfil, tp3);
-        LinearLayout.LayoutParams tp4 = new LinearLayout.LayoutParams(0, dp(74), 1f);
-        tp4.setMargins(dp(4), dp(4), dp(4), dp(4));
-        rangee2.addView(tuileDeconnexion, tp4);
         menu.addView(rangee1);
         menu.addView(rangee2);
         LinearLayout.LayoutParams menuParams = new LinearLayout.LayoutParams(
@@ -702,12 +697,6 @@ public class MainActivity extends Activity {
         carteProfil.addView(roleView);
         page.addView(carteProfil, largeur());
         apparaitre(carteProfil, 60);
-
-        Button deconnexion = bouton("Déconnexion", 0xFFDC2626);
-        LinearLayout.LayoutParams dp2 = largeur();
-        dp2.topMargin = dp(16);
-        page.addView(deconnexion, dp2);
-        deconnexion.setOnClickListener(v -> deconnecter());
 
         afficherVue(page, ECRAN_PROFIL);
     }
