@@ -178,20 +178,23 @@ public class MainActivity extends Activity {
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(dp(16), dp(18), dp(16), dp(14));
-        // Barre haute avec bouton deconnexion a droite.
         LinearLayout barre = new LinearLayout(this);
         barre.setOrientation(LinearLayout.HORIZONTAL);
         barre.setGravity(Gravity.END);
-        TextView boutonDeconnexion = texte("Déconnexion", 12f, Color.WHITE, true);
-        boutonDeconnexion.setBackground(fond(0xFFDC2626, 10));
-        boutonDeconnexion.setPadding(dp(10), dp(6), dp(10), dp(6));
-        boutonDeconnexion.setOnClickListener(v -> deconnecter());
-        barre.addView(boutonDeconnexion);
+        barre.addView(boutonDeconnexion());
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         bp.bottomMargin = dp(8);
         layout.addView(barre, bp);
         return layout;
+    }
+
+    private TextView boutonDeconnexion() {
+        TextView bouton = texte("Déconnexion", 12f, Color.WHITE, true);
+        bouton.setBackground(fond(0xFFDC2626, 10));
+        bouton.setPadding(dp(10), dp(6), dp(10), dp(6));
+        bouton.setOnClickListener(v -> deconnecter());
+        return bouton;
     }
 
     private void afficherVue(View contenu, int numeroEcran) {
