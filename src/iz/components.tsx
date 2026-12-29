@@ -9,7 +9,7 @@ import {
 } from 'react'
 import type { CSSProperties, FormEvent, InputHTMLAttributes, ReactNode, TouchEvent as ReactTouchEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowLeft, Bell, Download, Eye, EyeOff, House, Inbox, Map, Megaphone, Moon, QrCode, RefreshCw, Route, Shield, Sun, UserRound, X } from 'lucide-react'
+import { ArrowLeft, Bell, Download, Eye, EyeOff, House, LogIn, Inbox, Map, Megaphone, Moon, QrCode, RefreshCw, Route, Shield, Sun, UserRound, X } from 'lucide-react'
 import { translate, translateError, translateValue } from './i18n'
 import type { Lang } from './i18n'
 import type { IZRecord, IZUser } from './api'
@@ -302,6 +302,19 @@ export function Header() {
       ]
     : user ? baseLinks : baseLinks.filter((link) => link.path !== '/suivi')
 
+  const navRef = useRef<HTMLElement>(null)
+  const [navMore, setNavMore] = useState(false)
+  const updateNavMore = useCallback(() => {
+    const el = navRef.current
+    if (!el) return
+    setNavMore(el.scrollWidth - el.clientWidth - el.scrollLeft > 4)
+  }, [])
+  useEffect(() => {
+    updateNavMore()
+    window.addEventListener('resize', updateNavMore)
+    return () => window.removeEventListener('resize', updateNavMore)
+  }, [updateNavMore, links.length, route, lang, user, appMode])
+
   return (
     <>
     <header className="iz-header">
@@ -313,7 +326,11 @@ export function Header() {
             <small>{t('nav.brandSub')}</small>
           </span>
         </button>
-        <nav className="iz-nav">
+        <nav
+          ref={navRef}
+          className={`iz-nav${appMode && isDashboard ? ' iz-nav--control' : ''}${navMore ? ' iz-nav--more' : ''}`}
+          onScroll={updateNavMore}
+        >
           {links.map((link) => (
             <a
               key={link.path}
@@ -1017,6 +1034,8 @@ export function AppTabBar() {
       : { path: '/admin', key: 'app.tabAdmin', icon: Shield })
   } else if (!profile && user) {
     tabs.push({ path: '/suivi', key: 'app.tabTrack', icon: Route })
+  } else if (!profile && !user) {
+    tabs.push({ path: '/connexion', key: 'nav.login', icon: LogIn })
   }
   return (
     <nav className="iz-tabbar" aria-label={t('app.tabsLabel')}>

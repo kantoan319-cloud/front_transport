@@ -748,8 +748,15 @@ html[data-theme='dark'] .iz-offline { background: rgb(245 158 11 / .2); color: r
   .iz-header-inner { height: auto; padding: 10px 0; flex-wrap: wrap; gap: 10px; }
   .iz-brand small { display: none; }
   .iz-brand { font-size: 1.2rem; }
-  .iz-nav { order: 3; flex-basis: 100%; flex-wrap: wrap; overflow-x: visible; gap: 2px; }
-  .iz-nav a { padding: 7px 10px; font-size: 0.84rem; }
+  .iz-nav {
+    order: 3; flex-basis: 100%; width: 100%;
+    flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; gap: 2px;
+    -webkit-overflow-scrolling: touch; scroll-behavior: smooth;
+    scroll-snap-type: x proximity; overscroll-behavior-x: contain;
+    scrollbar-width: none; padding-bottom: 2px;
+  }
+  .iz-nav::-webkit-scrollbar { display: none; }
+  .iz-nav a { flex: 0 0 auto; white-space: nowrap; padding: 7px 10px; font-size: 0.84rem; scroll-snap-align: start; }
   .iz-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .iz-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .iz-dashboard { grid-template-columns: minmax(0, 1fr); }
@@ -783,8 +790,8 @@ html[data-theme='dark'] .iz-offline { background: rgb(245 158 11 / .2); color: r
   .iz-brand { font-size: 1.15rem; }
   .iz-brand small { display: none; }
   .iz-header-actions { flex-wrap: wrap; }
-  .iz-nav { order: 3; width: 100%; flex-wrap: wrap; overflow-x: visible; gap: 2px; }
-  .iz-nav a { white-space: normal; padding: 7px 9px; font-size: 0.82rem; }
+  .iz-nav { order: 3; width: 100%; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; gap: 2px; }
+  .iz-nav a { flex: 0 0 auto; white-space: nowrap; padding: 7px 9px; font-size: 0.82rem; }
   .iz-container, .iz-container-wide { width: min(100% - 24px, 1180px); }
   .iz-toast { left: 12px; right: 12px; max-width: none; }
   .iz-main { padding: 18px 0 44px; }
@@ -1311,3 +1318,67 @@ html[data-theme='dark'] .iz-admin-dash-bg {
 /* ---------- Bannière de mise à jour (APK) ---------- */
 .iz-update { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 8px 14px; font-size: .82rem; font-weight: 650; background: linear-gradient(90deg, rgb(var(--tx-vert) / .16), rgb(var(--tx-manga) / .16)); color: rgb(var(--tx-black)); border-bottom: 1px solid rgb(var(--tx-vert) / .25); }
 .iz-update a { display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; border-radius: 999px; background: rgb(var(--tx-vert)); color: #fff; font-weight: 700; }
+
+/* ---------- En-tête compact de l'application Android ---------- */
+/* Titre et icônes sur une seule ligne, menu de contrôle en dessous. */
+@media (max-width: 980px) {
+  .iz-app--native .iz-header-inner { padding: 6px 0; gap: 6px; row-gap: 4px; }
+  .iz-app--native .iz-brand { flex: 1 1 0; width: 0; min-width: 0; gap: 6px; font-size: 1rem; letter-spacing: -0.02em; white-space: nowrap; }
+  .iz-app--native .iz-brand > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .iz-app--native .iz-brand-logo { width: 26px; height: 26px; flex-shrink: 0; }
+  .iz-app--native .iz-header-actions { flex: 0 0 auto; gap: 2px; flex-wrap: nowrap; }
+  .iz-app--native .iz-header-actions > span { display: none !important; }
+  .iz-app--native .iz-header-actions .iz-icon-btn { min-width: 40px; min-height: 40px; width: 40px; height: 40px; padding: 0; border-radius: 10px; font-size: .8rem; font-weight: 700; }
+  .iz-app--native .iz-header-actions .iz-icon-btn svg { width: 17px; height: 17px; }
+  .iz-app--native .iz-header-actions .iz-btn { display: none; }
+  .iz-app--native .iz-nav { order: 3; flex-basis: 100%; }
+}
+
+/* En-tete app : ecrans tres etroits, tout reste sur une seule ligne. */
+@media (max-width: 380px) {
+  .iz-app--native .iz-brand { font-size: .92rem; gap: 4px; }
+  .iz-app--native .iz-brand-logo { width: 22px; height: 22px; }
+  .iz-app--native .iz-header-actions { gap: 1px; }
+  .iz-app--native .iz-header-actions .iz-icon-btn { min-width: 40px; min-height: 40px; width: 40px; height: 40px; }
+}
+
+/* Accueil : cartes de fonctionnalites allegees sur mobile. */
+@media (max-width: 980px) {
+  .iz-home-grid { gap: 10px; }
+  .iz-home-feature { padding: 14px; }
+  .iz-home-feature .iz-feature-icon { width: 34px; height: 34px; border-radius: 9px; margin-bottom: 8px; background: rgb(var(--tx-vert) / .12); color: rgb(var(--tx-vert)); }
+  .iz-home-feature .iz-feature-icon svg { width: 17px; height: 17px; }
+  .iz-home-feature h3 { font-size: .92rem !important; margin-bottom: 4px !important; line-height: 1.25; }
+  .iz-home-feature p { font-size: .78rem; line-height: 1.35; margin: 0; }
+}
+
+/* Acces rapide du tableau de bord : grille sur mobile, masquee sur ordinateur. */
+.iz-quick-grid-section { display: none; }
+.iz-quick-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.iz-quick-grid > button { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; min-height: 84px; padding: 10px 6px; border-radius: 12px; border: 1px solid rgb(var(--bd-gray-200)); background: rgb(var(--surface)); color: rgb(var(--tx-black)); font: inherit; text-align: center; cursor: pointer; transition: transform .12s, border-color .15s; }
+.iz-quick-grid > button:hover { border-color: rgb(var(--tx-vert) / .5); }
+.iz-quick-grid > button:active { transform: scale(.96); }
+.iz-quick-grid .iz-feature-icon { width: 34px; height: 34px; border-radius: 9px; margin: 0; background: rgb(var(--tx-vert) / .12); color: rgb(var(--tx-vert)); }
+.iz-quick-grid .iz-feature-icon svg { width: 17px; height: 17px; }
+.iz-quick-grid strong { font-size: .72rem; font-weight: 650; line-height: 1.2; overflow-wrap: anywhere; }
+@media (max-width: 980px) {
+  .iz-quick-grid-section { display: block; }
+  .iz-quick-grid-section .iz-section-head { margin-bottom: 8px; }
+  .iz-quick-grid-section .iz-section-head h2 { font-size: 1rem; }
+}
+@media (max-width: 340px) { .iz-quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Menu defilant mobile : degrade sur le bord droit quand il reste des liens. */
+@media (max-width: 980px) {
+  .iz-nav--more { -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%); }
+  .iz-app--native .iz-nav--control { display: none !important; }
+}
+
+/* Accueil : carte entierement cliquable, fleche et description sur une ligne. */
+.iz-home-feature { display: block; width: 100%; text-align: left; font: inherit; color: rgb(var(--tx-black)); cursor: pointer; }
+.iz-home-feature-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.iz-home-feature-top .iz-feature-icon { margin-bottom: 0; }
+.iz-home-feature-arrow { flex: none; color: rgb(var(--tx-vert)); transition: transform .15s; }
+.iz-home-feature:hover .iz-home-feature-arrow { transform: translateX(3px); }
+.iz-home-feature h3 { margin: 0 0 4px; }
+.iz-home-feature p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

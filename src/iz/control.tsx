@@ -18,7 +18,6 @@ import { translateError, translateValue } from './i18n'
 import { ajouterScan } from './offline-scan'
 import { AgentIdentityButton, AgentProfileDialog } from './profiles'
 
-import { isAppMode } from './appmode'
 
 const when = (value?: string | null) => (value ? String(value).slice(0, 16).replace('T', ' ') : '—')
 
@@ -72,6 +71,17 @@ export function ControlDashboard() {
           </Alert>
         </div>
       )}
+      <section className="iz-section iz-quick-grid-section">
+        <div className="iz-section-head"><h2>{t('control.menu')}</h2></div>
+        <div className="iz-quick-grid">
+          {controlLinks(t).filter((link) => link.path !== '/controle').map((link) => (
+            <button key={link.path} type="button" onClick={() => navigate(link.path)}>
+              <span className="iz-feature-icon">{link.icon}</span>
+              <strong>{link.label}</strong>
+            </button>
+          ))}
+        </div>
+      </section>
       {loading ? <Loading /> : (
         <>
           <div className="iz-grid iz-grid-4">
@@ -92,25 +102,6 @@ export function ControlDashboard() {
               <p className="iz-muted iz-small">{data?.signals?.nouveaux ?? 0} {t('control.signals')}</p>
             </button>
           </div>
-          {isAppMode() && (
-            <section className="iz-section" style={{ marginTop: 22 }}>
-              <div className="iz-section-head"><h2>{t('control.menu')}</h2></div>
-              <div className="iz-mosaic">
-                {controlLinks(t).filter((link) => link.path !== '/controle').map((link) => (
-                  <button
-                    key={link.path}
-                    type="button"
-                    className="iz-mosaic-card iz-card-hover"
-                    style={{ textAlign: 'left', alignItems: 'flex-start', cursor: 'pointer' }}
-                    onClick={() => navigate(link.path)}
-                  >
-                    <span className="iz-feature-icon">{link.icon}</span>
-                    <strong>{link.label}</strong>
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
         </>
       )}
     </>

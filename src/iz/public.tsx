@@ -72,10 +72,10 @@ export function HomePage() {
     }
   }
   const features = [
-    { icon: <Search size={22} />, title: t('home.f1Title'), text: t('home.f1Text') },
-    { icon: <ShieldCheck size={22} />, title: t('home.f2Title'), text: t('home.f2Text') },
-    { icon: <Megaphone size={22} />, title: t('home.f3Title'), text: t('home.f3Text') },
-    { icon: <ChartColumn size={22} />, title: t('home.f4Title'), text: t('home.f4Text') },
+    { icon: <Search size={22} />, title: t('home.f1Title'), text: t('home.f1Text'), path: user ? '/recherche' : '/scan' },
+    { icon: <ShieldCheck size={22} />, title: t('home.f2Title'), text: t('home.f2Text'), path: user && (user.role === 'admin' || user.role === 'superadmin' || user.role === 'controleur') ? '/controle' : '/scan' },
+    { icon: <Megaphone size={22} />, title: t('home.f3Title'), text: t('home.f3Text'), path: '/signaler' },
+    { icon: <ChartColumn size={22} />, title: t('home.f4Title'), text: t('home.f4Text'), path: user?.role === 'admin' || user?.role === 'superadmin' ? '/admin' : '/carte' },
   ]
   const isAdmin = user?.role === 'admin' || user?.role === 'superadmin'
   const appMode = isAppMode()
@@ -105,13 +105,21 @@ export function HomePage() {
             <p className="iz-muted">{t('home.featuresSubtitle')}</p>
           </div>
         </div>
-        <div className="iz-grid iz-grid-4">
+        <div className="iz-grid iz-grid-4 iz-home-grid">
           {features.map((feature) => (
-            <div className="iz-card iz-card-hover" key={feature.title}>
-              <div className="iz-feature-icon">{feature.icon}</div>
-              <h3 style={{ fontSize: '1rem', marginBottom: 6 }}>{feature.title}</h3>
+            <button
+              type="button"
+              className="iz-card iz-card-hover iz-home-feature"
+              key={feature.title}
+              onClick={() => navigate(feature.path)}
+            >
+              <span className="iz-home-feature-top">
+                <span className="iz-feature-icon">{feature.icon}</span>
+                <ArrowRight size={16} className="iz-home-feature-arrow" aria-hidden="true" />
+              </span>
+              <h3>{feature.title}</h3>
               <p className="iz-muted iz-small">{feature.text}</p>
-            </div>
+            </button>
           ))}
         </div>
       </section>
