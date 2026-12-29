@@ -1382,3 +1382,25 @@ html[data-theme='dark'] .iz-admin-dash-bg {
 .iz-home-feature:hover .iz-home-feature-arrow { transform: translateX(3px); }
 .iz-home-feature h3 { margin: 0 0 4px; }
 .iz-home-feature p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Tableau de bord mobile : sans select, grille et KPI plus compacts. */
+@media (max-width: 980px) {
+  .iz-app--native .iz-menu-toggle { display: none !important; }
+  .iz-quick-grid { gap: 6px; }
+  .iz-quick-grid-section .iz-section-head { margin-bottom: 5px; }
+  .iz-quick-grid-section .iz-section-head h2 { font-size: .9rem; }
+  .iz-quick-grid > button { min-height: 66px; padding: 7px 4px; gap: 4px; border-radius: 10px; }
+  .iz-quick-grid .iz-feature-icon { width: 26px; height: 26px; border-radius: 8px; }
+  .iz-quick-grid .iz-feature-icon svg { width: 14px; height: 14px; }
+  .iz-quick-grid strong { font-size: .66rem; line-height: 1.15; }
+  .iz-app--native .iz-grid-4 { gap: 8px; }
+  .iz-app--native .iz-stat { padding: 10px 12px; gap: 2px; border-radius: 12px; }
+  .iz-app--native .iz-stat-icon { width: 26px; height: 26px; border-radius: 7px; }
+  .iz-app--native .iz-stat-icon svg { width: 14px; height: 14px; }
+  .iz-app--native .iz-stat-value { font-size: 1.2rem; }
+  .iz-app--native .iz-stat-label { font-size: .72rem; line-height: 1.2; }
+  .iz-app--native .iz-dashboard-main .iz-grid-2 { margin-top: 12px !important; gap: 8px; }
+  .iz-app--native .iz-dashboard-main .iz-grid-2 .iz-card { padding: 12px; }
+  .iz-app--native .iz-dashboard-main .iz-grid-2 .iz-feature-icon { width: 32px; height: 32px; border-radius: 9px; margin-bottom: 6px; }
+  .iz-app--native .iz-dashboard-main .iz-grid-2 h3 { font-size: .9rem; margin-bottom: 2px; }
+}
