@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import cityLogo from './assets/logo.png'
-import brandEmblem from './assets/logo-transport.svg'
+const brandEmblem = '/brand/logo-bus.png'
 import brandLockup from './assets/logo-lockup.svg'
 import busPhoto from './assets/bus.jpg'
 import bajajPhoto from './assets/bajaj.jpg'
