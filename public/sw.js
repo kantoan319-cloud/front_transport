@@ -4,7 +4,7 @@
    connexion ; sans reseau l'app affiche son ecran mais signale l'absence de
    serveur. Les navigations restent prioritaires au reseau (cache HTTP ignore)
    pour recevoir tout de suite le nouvel index.html apres un deploiement. */
-const CACHE = 'bus-cu-abe-v12'
+const CACHE = 'bus-cu-abe-v13'
 const SHELL = [
   '/',
   '/manifest.webmanifest',
